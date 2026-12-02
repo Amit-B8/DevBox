@@ -167,9 +167,17 @@ export const tools: Tool[] = [
   {
     id: "image-converter",
     name: "Image Converter",
-    description: "Convert between PNG, JPG, WebP formats and resize images with precision.",
+    description: "Convert between JPG, PNG, and WebP with local previews and output quality controls.",
     discipline: "General Utilities",
     href: "/utilities/image-converter",
+    icon: Image,
+  },
+  {
+    id: "image-compressor",
+    name: "Image Compressor",
+    description: "Reduce image file size with JPEG or WebP quality controls, resizing, and before-and-after sizes.",
+    discipline: "General Utilities",
+    href: "/utilities/image-compressor",
     icon: Image,
   },
   {
@@ -289,6 +297,22 @@ export const tools: Tool[] = [
   },
 
   // ==================== RESEARCH & ACADEMIC ====================
+  {
+    id: "pdf-splitter",
+    name: "PDF Splitter",
+    description: "Extract page ranges from a PDF or split every page into separate PDFs in one ZIP download.",
+    discipline: "Research & Academic",
+    href: "/research/pdf-splitter",
+    icon: FileStack,
+  },
+  {
+    id: "jpg-to-pdf",
+    name: "JPG to PDF",
+    description: "Combine JPEG, PNG, and WebP images into one PDF with page ordering and paper size options.",
+    discipline: "Research & Academic",
+    href: "/research/jpg-to-pdf",
+    icon: FileStack,
+  },
   {
     id: "pdf-combiner",
     name: "PDF Combiner",

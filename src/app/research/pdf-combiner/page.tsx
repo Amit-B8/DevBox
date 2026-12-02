@@ -4,6 +4,7 @@ import { ChangeEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowDown, ArrowLeft, ArrowUp, FileStack, GripVertical, Merge, Trash2, Upload } from 'lucide-react';
 import { PDFDocument } from 'pdf-lib';
+import RelatedTools from '@/components/file-tools/RelatedTools';
 
 const MAX_FILES = 30;
 
@@ -291,6 +292,7 @@ export default function PdfCombiner() {
             </div>
           </div>
         </section>
+        <RelatedTools ids={['pdf-splitter', 'jpg-to-pdf', 'image-converter', 'image-compressor']} />
       </div>
     </main>
   );
