@@ -6,10 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test:file-tools": "node scripts/test-file-tools.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
+    "fflate": "^0.8.3",
     "lucide-react": "^1.37.0",
     "next": "16.2.12",
     "pdf-lib": "^1.17.1",
