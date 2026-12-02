@@ -10,11 +10,22 @@ export default function IVDripRateCalculator() {
   const [dropFactor, setDropFactor] = useState('15');
 
   const results = useMemo(() => {
+    if (!volume.trim() || !timeHours.trim() || !dropFactor.trim()) {
+      return null;
+    }
+
     const vol = Number(volume);
     const hours = Number(timeHours);
     const factor = Number(dropFactor);
 
-    if (!Number.isFinite(vol) || !Number.isFinite(hours) || !Number.isFinite(factor) || hours <= 0) {
+    if (
+      !Number.isFinite(vol) ||
+      !Number.isFinite(hours) ||
+      !Number.isFinite(factor) ||
+      vol <= 0 ||
+      hours <= 0 ||
+      factor <= 0
+    ) {
       return null;
     }
 
@@ -50,9 +61,11 @@ export default function IVDripRateCalculator() {
         <div className="space-y-8">
           <div className="space-y-4 p-6 bg-gray-900 rounded-lg border border-gray-800">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Volume (mL)</label>
+              <label htmlFor="iv-volume" className="block text-sm font-medium text-gray-300 mb-2">Volume (mL)</label>
               <input
+                id="iv-volume"
                 type="number"
+                min="0"
                 step="1"
                 value={volume}
                 onChange={(e) => setVolume(e.target.value)}
@@ -61,9 +74,11 @@ export default function IVDripRateCalculator() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Duration (hours)</label>
+              <label htmlFor="iv-duration" className="block text-sm font-medium text-gray-300 mb-2">Duration (hours)</label>
               <input
+                id="iv-duration"
                 type="number"
+                min="0"
                 step="0.1"
                 value={timeHours}
                 onChange={(e) => setTimeHours(e.target.value)}
@@ -72,9 +87,11 @@ export default function IVDripRateCalculator() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Drop Factor (gtt/mL)</label>
+              <label htmlFor="iv-drop-factor" className="block text-sm font-medium text-gray-300 mb-2">Drop Factor (gtt/mL)</label>
               <input
+                id="iv-drop-factor"
                 type="number"
+                min="0"
                 step="1"
                 value={dropFactor}
                 onChange={(e) => setDropFactor(e.target.value)}
@@ -83,7 +100,7 @@ export default function IVDripRateCalculator() {
             </div>
           </div>
 
-          {results && (
+          {results ? (
             <div className="p-6 bg-gray-900 rounded-lg border border-gray-800">
               <p className="text-sm text-gray-400 mb-3">Estimated Infusion Rate</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -97,6 +114,10 @@ export default function IVDripRateCalculator() {
                 </div>
               </div>
             </div>
+          ) : (
+            <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+              Enter positive numbers greater than zero for volume, duration, and drop factor.
+            </p>
           )}
 
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-100 leading-relaxed">
