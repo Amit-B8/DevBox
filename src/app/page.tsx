@@ -30,7 +30,7 @@ const dashboardSections: DashboardSection[] = [
       badge: 'border-slate-600 bg-slate-800 text-slate-300',
       dot: 'bg-slate-400',
     },
-    toolIds: ['text-analyzer', 'data-anonymizer', 'image-converter', 'password-generator', 'pdf-combiner', 'color-converter'],
+    toolIds: ['text-analyzer', 'data-anonymizer', 'image-converter', 'image-compressor', 'password-generator', 'pdf-combiner', 'pdf-splitter', 'jpg-to-pdf', 'color-converter'],
   },
   {
     id: 'engineering',
