@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import ToolCard from '@/components/ToolCard';
 import { tools, type Tool, formatToolCount } from '@/data/tools';
 import { Star } from 'lucide-react';
@@ -108,6 +108,7 @@ const dashboardStats = {
 };
 
 export default function Home() {
+  const headerRef = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useSearchQuery();
   const [favoriteIds, saveFavorites] = useStoredToolIds(FAVORITES_KEY);
   const [favoriteNotice, setFavoriteNotice] = useState('');
@@ -199,16 +200,20 @@ export default function Home() {
     setSearchQuery('');
     setCollapsedSections((current) => current.filter((id) => id !== sectionId));
     requestAnimationFrame(() => {
-      document.getElementById(sectionId)?.scrollIntoView({
+      const section = document.getElementById(sectionId);
+      if (!section) return;
+      const header = headerRef.current;
+      const offset = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+      window.scrollTo({
+        top: window.scrollY + section.getBoundingClientRect().top - offset - 16,
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        block: 'start',
       });
     });
   };
 
   return (
     <main className="min-h-screen bg-gray-950 text-white">
-      <header className="top-0 z-30 border-b border-gray-800 bg-gray-950/85 backdrop-blur-sm md:sticky">
+      <header ref={headerRef} className="top-0 z-30 border-b border-gray-800 bg-gray-950/85 backdrop-blur-sm md:sticky">
         <div className="mx-auto max-w-6xl px-5 py-4 sm:px-6">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -277,9 +282,10 @@ export default function Home() {
                 </button>
               ))}
             </nav>
-            <label className="flex items-center gap-3 text-sm text-gray-400">
+            <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
+            <label className="flex flex-wrap items-center gap-3 text-sm text-gray-400">
               Sort tools
-              <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="min-h-11 rounded-lg border border-gray-700 bg-gray-900 px-3 text-gray-200">
+              <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="min-h-11 max-w-full rounded-lg border border-gray-700 bg-gray-900 px-3 text-gray-200">
                 <option value="recommended">Recommended / best match</option>
                 <option value="name">Name A–Z</option>
               </select>
@@ -288,11 +294,14 @@ export default function Home() {
               <input type="checkbox" checked={favoritesOnly} onChange={(event) => setFavoritesOnly(event.target.checked)} className="h-5 w-5 accent-amber-400" />
               Show favorites only
             </label>
+            <SoundSettings />
+            </div>
+            <div>
             <p role="status" aria-atomic="true" className="text-sm text-gray-400">
               {(searchQuery.trim() || favoritesOnly) && `${formatToolCount(matchingToolCount)} found`}
             </p>
             <p role="status" className="text-sm text-amber-300">{favoriteNotice}</p>
-            <SoundSettings />
+            </div>
           </div>
         </div>
       </header>
