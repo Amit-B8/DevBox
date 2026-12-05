@@ -112,6 +112,7 @@ export default function Home() {
   const [favoriteNotice, setFavoriteNotice] = useState('');
   const [sortOrder, setSortOrder] = useState('recommended');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
 
   // Load favorites from localStorage on mount
   useEffect(() => {
@@ -222,9 +223,14 @@ export default function Home() {
   ]).size;
 
   const scrollToSection = (sectionId: string) => {
-    document.getElementById(sectionId)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
+    setFavoritesOnly(false);
+    setSearchQuery('');
+    setCollapsedSections((current) => current.filter((id) => id !== sectionId));
+    requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        block: 'start',
+      });
     });
   };
 
@@ -440,12 +446,18 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${section.accent.badge}`}>
-                    {formatToolCount(section.tools.length)}
-                  </span>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${section.accent.badge}`}>{formatToolCount(section.tools.length)}</span>
+                    <button type="button" aria-controls={`tools-${section.id}`} aria-expanded={!!searchQuery.trim() || !collapsedSections.includes(section.id)} disabled={!!searchQuery.trim()}
+                      onClick={() => setCollapsedSections((current) => current.includes(section.id) ? current.filter((id) => id !== section.id) : [...current, section.id])}
+                      className="min-h-11 rounded-lg px-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">
+                      {!searchQuery.trim() && collapsedSections.includes(section.id) ? 'Expand' : 'Collapse'}
+                      <span className="sr-only"> {section.label}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="px-4 py-4 sm:px-6 sm:py-6">
+                <div id={`tools-${section.id}`} hidden={!searchQuery.trim() && collapsedSections.includes(section.id)} className="px-4 py-4 sm:px-6 sm:py-6">
                   <p className="mb-5 text-sm text-gray-400">{section.description}</p>
 
                   {section.tools.length > 0 ? (
