@@ -2,39 +2,18 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { calculateBitwise, type BitwiseOperation } from '@/lib/bitwise';
+import CopyButton from '@/components/CopyButton';
 
 export default function BitwiseCalculator() {
   const [num1, setNum1] = useState('');
   const [num2, setNum2] = useState('');
-  const [operation, setOperation] = useState('AND');
-
-  const calculate = () => {
-    const val1 = parseInt(num1, 10);
-    const val2 = parseInt(num2, 10);
-
-    if (isNaN(val1)) return { dec: 0, bin: '0', hex: '00' };
-
-    let result = 0;
-    switch (operation) {
-      case 'AND': result = val1 & (isNaN(val2) ? 0 : val2); break;
-      case 'OR': result = val1 | (isNaN(val2) ? 0 : val2); break;
-      case 'XOR': result = val1 ^ (isNaN(val2) ? 0 : val2); break;
-      case 'NOT': result = ~val1; break;
-      case 'LSHIFT': result = val1 << (isNaN(val2) ? 0 : val2); break;
-      case 'RSHIFT': result = val1 >> (isNaN(val2) ? 0 : val2); break;
-    }
-
-    // Convert to 32-bit unsigned integer for cleaner binary display
-    const unsignedResult = result >>> 0;
-    
-    return {
-      dec: result,
-      bin: unsignedResult.toString(2).padStart(8, '0'),
-      hex: unsignedResult.toString(16).toUpperCase().padStart(2, '0'),
-    };
-  };
-
-  const result = calculate();
+  const [operation, setOperation] = useState<BitwiseOperation>('AND');
+  const shifting = operation === 'LSHIFT' || operation === 'RSHIFT';
+  let result: ReturnType<typeof calculateBitwise> = null;
+  let error = '';
+  try { result = calculateBitwise(num1, num2, operation); }
+  catch (caught) { error = caught instanceof Error ? caught.message : 'Check your inputs.'; }
 
   return (
     <main className="min-h-screen p-8 bg-gray-950 text-white flex flex-col">
@@ -54,9 +33,12 @@ export default function BitwiseCalculator() {
             
             {/* Input 1 */}
             <div>
-              <label className="block text-sm font-semibold text-gray-400 mb-2 uppercase tracking-wider">Value 1 (Dec)</label>
+              <label htmlFor="bitwise-first" className="block text-sm font-semibold text-gray-400 mb-2 uppercase tracking-wider">Value 1 (Dec)</label>
               <input
+                id="bitwise-first"
                 type="number"
+                step={1}
+                aria-describedby="bitwise-error"
                 value={num1}
                 onChange={(e) => setNum1(e.target.value)}
                 className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 font-mono focus:border-blue-500 outline-none"
@@ -66,10 +48,11 @@ export default function BitwiseCalculator() {
 
             {/* Operator Dropdown */}
             <div>
-              <label className="block text-sm font-semibold text-gray-400 mb-2 uppercase tracking-wider">Operation</label>
+              <label htmlFor="bitwise-operation" className="block text-sm font-semibold text-gray-400 mb-2 uppercase tracking-wider">Operation</label>
               <select
+                id="bitwise-operation"
                 value={operation}
-                onChange={(e) => setOperation(e.target.value)}
+                onChange={(e) => setOperation(e.target.value as BitwiseOperation)}
                 className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 font-mono focus:border-blue-500 outline-none appearance-none cursor-pointer"
               >
                 <option value="AND">AND (&)</option>
@@ -83,9 +66,12 @@ export default function BitwiseCalculator() {
 
             {/* Input 2 */}
             <div className={operation === 'NOT' ? 'opacity-30 pointer-events-none' : ''}>
-              <label className="block text-sm font-semibold text-gray-400 mb-2 uppercase tracking-wider">Value 2 (Dec)</label>
+              <label htmlFor="bitwise-second" className="block text-sm font-semibold text-gray-400 mb-2 uppercase tracking-wider">{shifting ? 'Shift count (0–31)' : 'Value 2 (Dec)'}</label>
               <input
+                id="bitwise-second"
                 type="number"
+                step={1}
+                aria-describedby="bitwise-error"
                 value={num2}
                 onChange={(e) => setNum2(e.target.value)}
                 className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 font-mono focus:border-blue-500 outline-none"
@@ -99,6 +85,8 @@ export default function BitwiseCalculator() {
           {/* Result Area */}
           <div className="bg-gray-950 border border-gray-800 rounded-lg p-6">
             <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Result</h3>
+            <p id="bitwise-error" role="alert" className="text-sm text-red-300">{error}</p>
+            {result ? <>
             <div className="space-y-4">
               <div>
                 <span className="text-gray-500 w-24 inline-block">Decimal:</span>
@@ -106,7 +94,7 @@ export default function BitwiseCalculator() {
               </div>
               <div>
                 <span className="text-gray-500 w-24 inline-block">Binary:</span>
-                <span className="text-2xl font-mono text-blue-400 break-all">{result.bin}</span>
+                <span className="text-2xl font-mono text-blue-400 break-words">{result.bin.match(/.{4}/g)?.join(' ')}</span>
               </div>
               <div>
                 <span className="text-gray-500 w-24 inline-block">Hex:</span>
@@ -114,6 +102,8 @@ export default function BitwiseCalculator() {
               </div>
             </div>
             <p className="mt-4 text-sm text-gray-400">Binary and HEX show the unsigned 32-bit representation; decimal is signed.</p>
+            <div className="mt-4"><CopyButton label="Copy binary" text={result.bin} /></div>
+            </> : !error && <p className="text-sm text-gray-400">{operation === 'NOT' ? 'Enter Value 1 to see the result.' : 'Enter both values to see the result.'}</p>}
           </div>
 
         </div>

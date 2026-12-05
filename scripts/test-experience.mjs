@@ -22,3 +22,18 @@ assert.equal(score(tool, ''), 0);
 assert.equal(score(tool, '!!!'), 0);
 assert.equal(normalizeSearch('  PDF  /  Images '), 'pdf images');
 console.log('Experience checks passed: search words, punctuation, ranking and invalid queries.');
+
+const { calculateBitwise: calculate } = load('../src/lib/bitwise.ts');
+assert.equal(calculate('', '4', 'AND'), null);
+assert.equal(calculate('12', '', 'OR'), null);
+assert.equal(calculate('12', '4', 'AND').dec, 4);
+assert.equal(calculate('12', '4', 'XOR').dec, 8);
+assert.equal(calculate('12', '3', 'OR').dec, 15);
+assert.equal(calculate('0', '', 'NOT').bin, '1'.repeat(32));
+assert.equal(calculate('0', '', 'NOT').hex, 'FFFFFFFF');
+assert.equal(calculate('-8', '1', 'RSHIFT').dec, -4);
+assert.equal(calculate('1', '31', 'LSHIFT').dec, -2147483648);
+for (const invalid of ['1.5', 'NaN', 'Infinity', '2147483648', '-2147483649', '12x']) assert.throws(() => calculate(invalid, '1', 'AND'));
+for (const invalid of ['-1', '32', '1.5', 'Infinity']) assert.throws(() => calculate('1', invalid, 'LSHIFT'));
+assert.equal(calculate('2147483647', '0', 'OR').dec, 2147483647);
+console.log('Bitwise checks passed: signed boundaries, blanks, shifts, output width and validation.');
