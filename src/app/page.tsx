@@ -5,6 +5,7 @@ import ToolCard from '@/components/ToolCard';
 import { tools, type Tool, formatToolCount } from '@/data/tools';
 import { Star } from 'lucide-react';
 import { getToolMatchScore } from '@/lib/tool-search';
+import { useSearchQuery } from '@/components/useSearchQuery';
 
 type DashboardSection = {
   id: string;
@@ -106,7 +107,7 @@ const FAVORITES_STORAGE_KEY = 'devbox-favorite-tools';
 const knownToolIds = new Set(tools.map(tool => tool.id));
 
 export default function Home() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useSearchQuery();
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [favoriteNotice, setFavoriteNotice] = useState('');
 
@@ -239,6 +240,7 @@ export default function Home() {
                 <input
                   id="tool-search"
                   type="text"
+                  maxLength={200}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   onKeyDown={(event) => { if (event.key === 'Escape') setSearchQuery(''); }}
