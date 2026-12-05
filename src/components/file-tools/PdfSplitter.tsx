@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { playUiSound } from '@/lib/ui-sounds';
 import type { PDFDocument } from 'pdf-lib';
 import FileDropzone from './FileDropzone';
 import { useFileTask, useObjectUrls } from './useFileTask';
@@ -60,6 +61,7 @@ export default function PdfSplitter() {
       const name = `${fileStem(source.name)}-${all ? 'pages.zip' : 'extracted.pdf'}`;
       setResult({ url: urls.create(blob), name, size: blob.size });
       task.setStatus(all ? `${source.pages} separate PDFs are ready in one ZIP.` : `${indices.length} ${indices.length === 1 ? 'page' : 'pages'} extracted. Download your PDF below.`);
+      void playUiSound('success');
     } catch {
       if (task.current(token)) { task.setError('Could not create the result. Try fewer pages or a smaller, unlocked PDF. Split-all is limited to 200 pages and 100 MB of output.'); task.setStatus(''); }
     } finally { task.finish(token); }

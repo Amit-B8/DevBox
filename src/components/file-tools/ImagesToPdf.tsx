@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { playUiSound } from '@/lib/ui-sounds';
 import Image from 'next/image';
 import { encodeImage, imageAccept, readImage } from '@/lib/browser-images';
 import { fitDimensions, formatBytes, imagePageLayout, MAX_OUTPUT_BYTES, type PdfOrientation, type PdfPageSize } from '@/lib/file-tools';
@@ -114,6 +115,7 @@ export default function ImagesToPdf() {
       const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
       setResult({ url: urls.create(blob), size: blob.size });
       task.setStatus(`Your ${images.length}-page PDF is ready to download.`);
+      void playUiSound('success');
     } catch {
       if (task.current(token)) { task.setError('Could not create the PDF. Try fewer or smaller images. Output is limited to 100 MB.'); task.setStatus(''); }
     } finally { task.finish(token); }
