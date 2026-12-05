@@ -7,6 +7,7 @@ import { tools, type Tool } from '@/data/tools';
 import { FAVORITES_KEY, readToolIds, useStoredToolIds } from './useStoredToolIds';
 import CopyButton from './CopyButton';
 import { siteConfig } from '@/lib/site';
+import { playUiSound } from '@/lib/ui-sounds';
 
 function Actions({ tool }: { tool: Tool }) {
   const [favorites, save] = useStoredToolIds(FAVORITES_KEY);
@@ -20,6 +21,7 @@ function Actions({ tool }: { tool: Tool }) {
           const current = readToolIds(FAVORITES_KEY);
           const removing = current.includes(tool.id);
           const saved = save(removing ? current.filter((id) => id !== tool.id) : [...current, tool.id]);
+          void playUiSound();
           setNotice(saved ? removing ? 'Removed from favorites.' : 'Added to favorites.' : 'Updated for this visit. Browser storage is unavailable.');
         }}>{selected ? '★ Favorited' : '☆ Add to favorites'}</button>
       <CopyButton label="Copy tool link" text={`${siteConfig.siteUrl.replace(/\/$/, '')}${tool.href}/`} />

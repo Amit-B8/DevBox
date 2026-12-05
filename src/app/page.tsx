@@ -8,6 +8,8 @@ import { getToolMatchScore } from '@/lib/tool-search';
 import { useSearchQuery } from '@/components/useSearchQuery';
 import RecentTools from '@/components/RecentTools';
 import { FAVORITES_KEY, readToolIds, useStoredToolIds } from '@/components/useStoredToolIds';
+import SoundSettings from '@/components/SoundSettings';
+import { playUiSound } from '@/lib/ui-sounds';
 
 type DashboardSection = {
   id: string;
@@ -146,6 +148,7 @@ export default function Home() {
     const current = readToolIds(FAVORITES_KEY);
     const next = current.includes(toolId) ? current.filter(id => id !== toolId) : [...current, toolId];
     setFavoriteNotice(saveFavorites(next) ? '' : 'Favorites work for this visit, but your browser could not save them.');
+    void playUiSound();
   };
 
   const toolMap = useMemo(() => new Map<string, Tool>(tools.map((t) => [t.id, t])), []);
@@ -296,6 +299,7 @@ export default function Home() {
               {(searchQuery.trim() || favoritesOnly) && `${formatToolCount(matchingToolCount)} found`}
             </p>
             <p role="status" className="text-sm text-amber-300">{favoriteNotice}</p>
+            <SoundSettings />
           </div>
         </div>
       </header>

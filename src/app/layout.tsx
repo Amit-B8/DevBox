@@ -3,6 +3,7 @@ import "./globals.css";
 import { siteConfig } from "@/lib/site";
 import { RecentToolsTracker } from '@/components/RecentTools';
 import ToolActions from '@/components/ToolActions';
+import SoundSettings from '@/components/SoundSettings';
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -111,6 +112,7 @@ export default function RootLayout({
                 <a href="/terms" className="transition-colors hover:text-white">Terms</a>
                 <a href="/contact" className="transition-colors hover:text-white">Contact</a>
               </nav>
+              <SoundSettings />
             </div>
           </footer>
         </div>

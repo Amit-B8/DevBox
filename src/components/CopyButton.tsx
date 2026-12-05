@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { playUiSound } from '@/lib/ui-sounds';
 
 export default function CopyButton({ text, label = 'Copy result', disabled = false }: { text: string; label?: string; disabled?: boolean }) {
   const [feedback, setFeedback] = useState<{ text: string; failed: boolean } | null>(null);
@@ -12,7 +13,7 @@ export default function CopyButton({ text, label = 'Copy result', disabled = fal
       const token = ++revision.current;
       try {
         await navigator.clipboard.writeText(text);
-        if (token === revision.current) setFeedback({ text, failed: false });
+        if (token === revision.current) { setFeedback({ text, failed: false }); void playUiSound(); }
       } catch {
         if (token === revision.current) setFeedback({ text, failed: true });
       }
