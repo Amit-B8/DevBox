@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { formatNumber, percentage, quadratic, readNumber, statistics } from '@/lib/math-tools';
+import CopyButton from '@/components/CopyButton';
+import DownloadTextButton from '@/components/DownloadTextButton';
 
 const EXAMPLE_DATASET = '2, 4, 4, 4, 5, 5, 7, 9';
 
@@ -28,6 +30,15 @@ export default function MathCalculator({ kind }: { kind: 'percentage' | 'quadrat
     error = caught instanceof Error ? caught.message : 'Check your input.';
   }
   const inputClass = 'mt-2 w-full rounded-lg border border-gray-700 bg-gray-950 p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500';
+  const title = kind === 'statistics' ? 'Statistics Calculator' : kind === 'quadratic' ? 'Quadratic Solver' : 'Percentage Calculator';
+  const summary = !error && results.length ? [
+    `${title} — DevBox`,
+    kind === 'statistics' ? `Numbers: ${dataset}` : labels.map((label, index) => `${label}: ${values[index]}`).join('\n'),
+    '',
+    ...results.map(([label, value]) => `${label}: ${value}`),
+    '',
+    'Results are rounded to 12 significant digits.',
+  ].join('\n') : '';
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900 p-6">
       {kind === 'percentage' && <label className="mb-6 block text-sm text-gray-300">Calculation
@@ -70,6 +81,10 @@ export default function MathCalculator({ kind }: { kind: 'percentage' | 'quadrat
         </dl>}
       </div>
       <p className="mt-4 text-xs text-gray-400">Results update as you type and are rounded to 12 significant digits. Calculations run in your browser.</p>
+      {summary && <div className="mt-4 flex flex-wrap gap-3">
+        <CopyButton text={summary} label="Copy calculation" />
+        <DownloadTextButton text={summary} filename={`devbox-${kind}-results.txt`} />
+      </div>}
     </div>
   );
 }
