@@ -11,7 +11,7 @@ function load(relativePath) {
   return exports;
 }
 
-const { getToolMatchScore: score, normalizeSearch } = load('../src/lib/tool-search.ts');
+const { getToolMatchScore: score, normalizeSearch, sortTools } = load('../src/lib/tool-search.ts');
 const tool = { id: 'jpg-to-pdf', name: 'JPG to PDF', description: 'Combine JPEG, PNG and WebP images into one PDF.', discipline: 'Research & Academic' };
 assert.equal(score(tool, 'JPG to PDF'), 100);
 assert.equal(score(tool, 'jpg-to-pdf'), 100);
@@ -21,6 +21,12 @@ assert.equal(score(tool, 'pdf mortgage'), 0);
 assert.equal(score(tool, ''), 0);
 assert.equal(score(tool, '!!!'), 0);
 assert.equal(normalizeSearch('  PDF  /  Images '), 'pdf images');
+const other = { ...tool, id: 'a', name: 'Another PDF tool' };
+const ordered = [tool, other];
+assert.deepEqual(sortTools(ordered, '', true).map((item) => item.name), ['Another PDF tool', 'JPG to PDF']);
+assert.deepEqual(ordered, [tool, other]);
+assert.deepEqual(sortTools([other, tool], 'JPG to PDF', false), [tool, other]);
+assert.deepEqual(sortTools(ordered, '', false), ordered);
 console.log('Experience checks passed: search words, punctuation, ranking and invalid queries.');
 
 const { calculateBitwise: calculate } = load('../src/lib/bitwise.ts');

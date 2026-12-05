@@ -19,3 +19,7 @@ export function getToolMatchScore(tool: SearchableTool, query: string): number {
   const searchable = `${name} ${category} ${description}`;
   return words.every((word) => searchable.includes(word)) ? 20 + words.filter((word) => name.includes(word)).length : 0;
 }
+
+export function sortTools<T extends SearchableTool>(items: readonly T[], query: string, alphabetical: boolean): T[] {
+  return [...items].sort((a, b) => alphabetical ? a.name.localeCompare(b.name) : query.trim() ? getToolMatchScore(b, query) - getToolMatchScore(a, query) : 0);
+}

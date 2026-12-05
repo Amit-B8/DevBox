@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from 'react';
 import ToolCard from '@/components/ToolCard';
 import { tools, type Tool, formatToolCount } from '@/data/tools';
 import { Star } from 'lucide-react';
-import { getToolMatchScore } from '@/lib/tool-search';
+import { getToolMatchScore, sortTools } from '@/lib/tool-search';
 import { useSearchQuery } from '@/components/useSearchQuery';
 import RecentTools from '@/components/RecentTools';
 import { FAVORITES_KEY, readToolIds, useStoredToolIds } from '@/components/useStoredToolIds';
@@ -157,12 +157,9 @@ export default function Home() {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const favs = favoriteIds.map((id) => toolMap.get(id)).filter((tool): tool is Tool => Boolean(tool));
 
-    if (!normalizedQuery) {
-      return favs;
-    }
-
-    return favs.filter((tool) => getToolMatchScore(tool, normalizedQuery) > 0);
-  }, [favoriteIds, toolMap, searchQuery]);
+    const matched = normalizedQuery ? favs.filter((tool) => getToolMatchScore(tool, normalizedQuery) > 0) : favs;
+    return sortTools(matched, normalizedQuery, sortOrder === 'name');
+  }, [favoriteIds, toolMap, searchQuery, sortOrder]);
 
   const filteredSections = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -183,13 +180,9 @@ export default function Home() {
           ? sectionTools
           : sectionTools.filter((tool) => getToolMatchScore(tool, normalizedQuery) > 0);
 
-        matchedTools.sort((a, b) => sortOrder === 'name'
-          ? a.name.localeCompare(b.name)
-          : normalizedQuery ? getToolMatchScore(b, normalizedQuery) - getToolMatchScore(a, normalizedQuery) : 0);
-
         return {
           ...section,
-          tools: matchedTools,
+          tools: sortTools(matchedTools, normalizedQuery, sortOrder === 'name'),
           visible: normalizedQuery.length === 0 || sectionTitleMatch || matchedTools.length > 0,
         };
       })
