@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect } from 'react';
 import ToolCard from '@/components/ToolCard';
 import { tools, type Tool, formatToolCount } from '@/data/tools';
 import { Star } from 'lucide-react';
+import { getToolMatchScore } from '@/lib/tool-search';
 
 type DashboardSection = {
   id: string;
@@ -94,32 +95,6 @@ const groupToolsByDiscipline = (sectionTools: Tool[]) => {
     name,
     tools: toolsInGroup,
   }));
-};
-
-const getToolMatchScore = (tool: Tool, query: string) => {
-  const normalizedQuery = query.toLowerCase();
-  const name = tool.name.toLowerCase();
-  const discipline = tool.discipline.toLowerCase();
-  const subcategory = tool.subcategory?.toLowerCase() ?? '';
-  const description = tool.description.toLowerCase();
-
-  if (name === normalizedQuery || tool.id.toLowerCase() === normalizedQuery) {
-    return 100;
-  }
-
-  if (name.includes(normalizedQuery)) {
-    return 80;
-  }
-
-  if (discipline.includes(normalizedQuery) || subcategory.includes(normalizedQuery)) {
-    return 70;
-  }
-
-  if (description.includes(normalizedQuery)) {
-    return 20;
-  }
-
-  return 0;
 };
 
 const dashboardStats = {
