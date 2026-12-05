@@ -6,6 +6,7 @@ import { tools, type Tool, formatToolCount } from '@/data/tools';
 import { Star } from 'lucide-react';
 import { getToolMatchScore } from '@/lib/tool-search';
 import { useSearchQuery } from '@/components/useSearchQuery';
+import RecentTools from '@/components/RecentTools';
 
 type DashboardSection = {
   id: string;
@@ -382,6 +383,7 @@ export default function Home() {
         </section>
 
         {/* Favorites Pinned Section */}
+        {!searchQuery.trim() && !favoritesOnly && <RecentTools />}
         {favoriteTools.length > 0 && (
           <section
             id="favorites"
