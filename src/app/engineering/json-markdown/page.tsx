@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Editor from '@monaco-editor/react';
+import CopyButton from '@/components/CopyButton';
+import DownloadTextButton from '@/components/DownloadTextButton';
 
 const defaultInputText = '{\n  "projectName": "DevBox",\n  "status": "Active"\n}';
 
@@ -42,6 +44,7 @@ export default function JsonToMarkdown() {
 
   const handleConvert = () => {
     setError('');
+    setOutputText('');
     
     if (mode === 'j2m') {
       // JSON to Markdown
@@ -145,7 +148,7 @@ export default function JsonToMarkdown() {
                 language={inputLang}
                 theme="vs-dark"
                 value={inputText}
-                onChange={(value) => setInputText(value || '')}
+                onChange={(value) => { setInputText(value || ''); setOutputText(''); setError(''); }}
                 options={{ minimap: { enabled: false }, fontSize: 14, wordWrap: "on" }}
               />
             </div>
@@ -153,8 +156,10 @@ export default function JsonToMarkdown() {
 
           {/* Output Section */}
           <div className="flex-1 flex flex-col bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-            <div className="bg-gray-800 px-4 py-3 text-sm font-semibold text-gray-300 border-b border-gray-700">
-              Output: {outputLang.toUpperCase()}
+            <div className="flex flex-wrap items-center gap-3 bg-gray-800 px-4 py-3 text-sm font-semibold text-gray-300 border-b border-gray-700">
+              <span>Output: {outputLang.toUpperCase()}</span>
+              <CopyButton text={outputText} disabled={!!error} />
+              <DownloadTextButton text={outputText} disabled={!!error} filename={mode === 'j2m' ? 'devbox-table.md' : 'devbox-data.json'} type={mode === 'j2m' ? 'text/markdown;charset=utf-8' : 'application/json'} />
             </div>
             {error ? (
               <div className="p-4 text-red-400 text-sm bg-red-950/20 h-full border-t-2 border-red-900/50">
