@@ -7,6 +7,7 @@ import { Star } from 'lucide-react';
 import { getToolMatchScore } from '@/lib/tool-search';
 import { useSearchQuery } from '@/components/useSearchQuery';
 import RecentTools from '@/components/RecentTools';
+import { FAVORITES_KEY, readToolIds, useStoredToolIds } from '@/components/useStoredToolIds';
 
 type DashboardSection = {
   id: string;
@@ -104,34 +105,13 @@ const dashboardStats = {
   tools: tools.length,
 };
 
-const FAVORITES_STORAGE_KEY = 'devbox-favorite-tools';
-const knownToolIds = new Set(tools.map(tool => tool.id));
-
 export default function Home() {
   const [searchQuery, setSearchQuery] = useSearchQuery();
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [favoriteIds, saveFavorites] = useStoredToolIds(FAVORITES_KEY);
   const [favoriteNotice, setFavoriteNotice] = useState('');
   const [sortOrder, setSortOrder] = useState('recommended');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
-
-  // Load favorites from localStorage on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const validIds = [...new Set(parsed.filter((id): id is string => typeof id === 'string' && knownToolIds.has(id)))];
-          // Read browser storage after hydration so server and initial client output match.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setFavoriteIds(validIds);
-        }
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, []);
 
   // Global Keyboard shortcut listener (Ctrl+K / Cmd+K / '/')
   useEffect(() => {
@@ -163,14 +143,9 @@ export default function Home() {
   }, []);
 
   const toggleFavorite = (toolId: string) => {
-    const next = favoriteIds.includes(toolId) ? favoriteIds.filter(id => id !== toolId) : [...favoriteIds, toolId];
-    setFavoriteIds(next);
-    try {
-      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
-      setFavoriteNotice('');
-    } catch {
-      setFavoriteNotice('Favorites work for this visit, but your browser could not save them.');
-    }
+    const current = readToolIds(FAVORITES_KEY);
+    const next = current.includes(toolId) ? current.filter(id => id !== toolId) : [...current, toolId];
+    setFavoriteNotice(saveFavorites(next) ? '' : 'Favorites work for this visit, but your browser could not save them.');
   };
 
   const toolMap = useMemo(() => new Map<string, Tool>(tools.map((t) => [t.id, t])), []);

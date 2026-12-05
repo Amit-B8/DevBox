@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { siteConfig } from "@/lib/site";
 import { RecentToolsTracker } from '@/components/RecentTools';
+import ToolActions from '@/components/ToolActions';
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -96,6 +97,7 @@ export default function RootLayout({
         />
 
         <div className="min-h-screen bg-gray-950 text-white">
+          <ToolActions />
           <div id="main-content">{children}</div>
           <RecentToolsTracker />
 
