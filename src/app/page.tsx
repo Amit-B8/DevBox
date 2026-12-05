@@ -110,6 +110,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useSearchQuery();
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [favoriteNotice, setFavoriteNotice] = useState('');
+  const [sortOrder, setSortOrder] = useState('recommended');
 
   // Load favorites from localStorage on mount
   useEffect(() => {
@@ -201,6 +202,10 @@ export default function Home() {
           ? sectionTools
           : sectionTools.filter((tool) => getToolMatchScore(tool, normalizedQuery) > 0);
 
+        matchedTools.sort((a, b) => sortOrder === 'name'
+          ? a.name.localeCompare(b.name)
+          : normalizedQuery ? getToolMatchScore(b, normalizedQuery) - getToolMatchScore(a, normalizedQuery) : 0);
+
         return {
           ...section,
           tools: matchedTools,
@@ -208,7 +213,7 @@ export default function Home() {
         };
       })
       .filter((section) => section.visible);
-  }, [searchQuery, toolMap]);
+  }, [searchQuery, toolMap, sortOrder]);
 
   const matchingToolCount = new Set([
     ...filteredSections.flatMap(section => section.tools.map(tool => tool.id)),
@@ -293,6 +298,13 @@ export default function Home() {
                 </button>
               ))}
             </nav>
+            <label className="flex items-center gap-3 text-sm text-gray-400">
+              Sort tools
+              <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="min-h-11 rounded-lg border border-gray-700 bg-gray-900 px-3 text-gray-200">
+                <option value="recommended">Recommended / best match</option>
+                <option value="name">Name A–Z</option>
+              </select>
+            </label>
             <p role="status" aria-atomic="true" className="text-sm text-gray-400">
               {searchQuery.trim() && `${formatToolCount(matchingToolCount)} found`}
             </p>
