@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { tools, type Tool } from '@/data/tools';
 import { FAVORITES_KEY, readToolIds, useStoredToolIds } from './useStoredToolIds';
+import CopyButton from './CopyButton';
+import { siteConfig } from '@/lib/site';
 
 function Actions({ tool }: { tool: Tool }) {
   const [favorites, save] = useStoredToolIds(FAVORITES_KEY);
@@ -20,6 +22,8 @@ function Actions({ tool }: { tool: Tool }) {
           const saved = save(removing ? current.filter((id) => id !== tool.id) : [...current, tool.id]);
           setNotice(saved ? removing ? 'Removed from favorites.' : 'Added to favorites.' : 'Updated for this visit. Browser storage is unavailable.');
         }}>{selected ? '★ Favorited' : '☆ Add to favorites'}</button>
+      <CopyButton label="Copy tool link" text={`${siteConfig.siteUrl.replace(/\/$/, '')}${tool.href}/`} />
+      <span className="text-xs text-gray-500">Shares the tool only, not your inputs.</span>
       <p role="status" className="text-gray-400">{notice}</p>
     </div>
   </div>;
