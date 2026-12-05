@@ -111,6 +111,7 @@ export default function Home() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [favoriteNotice, setFavoriteNotice] = useState('');
   const [sortOrder, setSortOrder] = useState('recommended');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   // Load favorites from localStorage on mount
   useEffect(() => {
@@ -215,7 +216,7 @@ export default function Home() {
       .filter((section) => section.visible);
   }, [searchQuery, toolMap, sortOrder]);
 
-  const matchingToolCount = new Set([
+  const matchingToolCount = favoritesOnly ? favoriteTools.length : new Set([
     ...filteredSections.flatMap(section => section.tools.map(tool => tool.id)),
     ...favoriteTools.map(tool => tool.id),
   ]).size;
@@ -305,8 +306,12 @@ export default function Home() {
                 <option value="name">Name A–Z</option>
               </select>
             </label>
+            <label className="flex min-h-11 items-center gap-3 text-sm text-gray-300">
+              <input type="checkbox" checked={favoritesOnly} onChange={(event) => setFavoritesOnly(event.target.checked)} className="h-5 w-5 accent-amber-400" />
+              Show favorites only
+            </label>
             <p role="status" aria-atomic="true" className="text-sm text-gray-400">
-              {searchQuery.trim() && `${formatToolCount(matchingToolCount)} found`}
+              {(searchQuery.trim() || favoritesOnly) && `${formatToolCount(matchingToolCount)} found`}
             </p>
             <p role="status" className="text-sm text-amber-300">{favoriteNotice}</p>
           </div>
@@ -413,7 +418,7 @@ export default function Home() {
           </section>
         )}
 
-        {filteredSections.length > 0 ? (
+        {!favoritesOnly && filteredSections.length > 0 ? (
           filteredSections.map((section) => {
             const engineeringGroups =
               section.id === 'engineering' && section.tools.length > 0
@@ -499,11 +504,13 @@ export default function Home() {
         ) : (
           favoriteTools.length === 0 && (
             <div className="rounded-2xl border border-gray-800 bg-gray-900/50 p-10 text-center">
-              <p className="text-lg font-medium text-gray-200">No tools match your search.</p>
+              <p className="text-lg font-medium text-gray-200">{favoritesOnly ? 'No favorites match this view.' : 'No tools match your search.'}</p>
+              {favoritesOnly && <p className="mt-2 text-sm text-gray-400">Show all tools and use a star to save a favorite.</p>}
               <button
                 type="button"
                 onClick={() => {
                   setSearchQuery('');
+                  setFavoritesOnly(false);
                   document.getElementById('tool-search')?.focus();
                 }}
                 className="mt-4 rounded-lg border border-gray-600 bg-gray-800 px-4 py-2 text-sm font-medium text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
