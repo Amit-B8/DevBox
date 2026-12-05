@@ -10,6 +10,7 @@ export default function UnitConverter() {
   const [fromUnit, setFromUnit] = useState('meters');
   const [toUnit, setToUnit] = useState('feet');
   const [result, setResult] = useState<number | null>(null);
+  const [error, setError] = useState('');
 
   const unitCategories = {
     length: {
@@ -74,9 +75,11 @@ export default function UnitConverter() {
   };
 
   const handleConvert = () => {
-    const value = parseFloat(inputValue);
-    if (isNaN(value)) {
-      alert('Please enter a valid number');
+    setError('');
+    setResult(null);
+    const value = Number(inputValue);
+    if (!inputValue.trim() || !Number.isFinite(value)) {
+      setError('Enter a finite number to convert.');
       return;
     }
 
@@ -94,10 +97,15 @@ export default function UnitConverter() {
       convertedValue = baseValue / (toUnitObj.toBase ?? 1);
     }
 
+    if (!Number.isFinite(convertedValue)) {
+      setError('This conversion is too large to display. Try a smaller value.');
+      return;
+    }
     setResult(parseFloat(convertedValue.toFixed(6)));
   };
 
   const handleCategoryChange = (newCategory: string) => {
+    setError('');
     setCategory(newCategory);
     const units = Object.keys(unitCategories[newCategory as keyof typeof unitCategories].units);
     setFromUnit(units[0]);
@@ -155,17 +163,22 @@ export default function UnitConverter() {
           </div>
 
           {/* Converter Section */}
-          <div className="p-6 bg-gray-900 rounded-lg border border-gray-800 space-y-6">
+          <form noValidate onSubmit={(event) => { event.preventDefault(); handleConvert(); }} className="p-6 bg-gray-900 rounded-lg border border-gray-800 space-y-6">
             {/* Input Value */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label htmlFor="unit-value" className="block text-sm font-medium text-gray-300 mb-2">
                 Value to Convert
               </label>
               <input
+                id="unit-value"
                 type="number"
+                step="any"
+                aria-invalid={!!error}
+                aria-describedby="unit-error"
                 value={inputValue}
                 onChange={(e) => {
                   setInputValue(e.target.value);
+                  setError('');
                   setResult(null);
                 }}
                 placeholder="Enter value"
@@ -176,13 +189,15 @@ export default function UnitConverter() {
             {/* Unit Selection */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="unit-from" className="block text-sm font-medium text-gray-300 mb-2">
                   From
                 </label>
                 <select
+                  id="unit-from"
                   value={fromUnit}
                   onChange={(e) => {
                     setFromUnit(e.target.value);
+                    setError('');
                     setResult(null);
                   }}
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -196,13 +211,15 @@ export default function UnitConverter() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="unit-to" className="block text-sm font-medium text-gray-300 mb-2">
                   To
                 </label>
                 <select
+                  id="unit-to"
                   value={toUnit}
                   onChange={(e) => {
                     setToUnit(e.target.value);
+                    setError('');
                     setResult(null);
                   }}
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -221,6 +238,7 @@ export default function UnitConverter() {
               onClick={() => {
                 setFromUnit(toUnit);
                 setToUnit(fromUnit);
+                setError('');
                 setResult(null);
               }}
               className="min-h-11 px-4 py-2 bg-gray-800 border border-gray-700 hover:border-blue-400 rounded text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
@@ -229,13 +247,14 @@ export default function UnitConverter() {
             </button>
 
             {/* Convert Button */}
+            <p id="unit-error" role="alert" className="text-sm text-red-300">{error}</p>
             <button
-              onClick={handleConvert}
+              type="submit"
               className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors duration-200"
             >
               Convert
             </button>
-          </div>
+          </form>
 
           {/* Result */}
           {result !== null && (
