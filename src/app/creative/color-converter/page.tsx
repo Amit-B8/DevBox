@@ -146,9 +146,10 @@ export default function ColorConverter() {
                   : 'Edit the RGB values. The HEX code updates automatically and is read-only.'}
               </p>
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">HEX Code</label>
+                <label htmlFor="hex-input" className="block text-sm font-medium text-gray-300 mb-2">HEX Code</label>
                 <div className="flex gap-2">
                   <input
+                    id="hex-input"
                     type="text"
                     value={hexInput}
                     readOnly={conversionMode === 'rgb-to-hex'}
@@ -169,11 +170,12 @@ export default function ColorConverter() {
               </p>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">RGB Values</label>
+                <p className="block text-sm font-medium text-gray-300 mb-2">RGB Values</p>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Red (0-255)</label>
+                    <label htmlFor="rgb-r" className="text-xs text-gray-500 block mb-1">Red (0-255)</label>
                     <input
+                      id="rgb-r"
                       type="number"
                       min="0"
                       max="255"
@@ -185,8 +187,9 @@ export default function ColorConverter() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Green (0-255)</label>
+                    <label htmlFor="rgb-g" className="text-xs text-gray-500 block mb-1">Green (0-255)</label>
                     <input
+                      id="rgb-g"
                       type="number"
                       min="0"
                       max="255"
@@ -198,8 +201,9 @@ export default function ColorConverter() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Blue (0-255)</label>
+                    <label htmlFor="rgb-b" className="text-xs text-gray-500 block mb-1">Blue (0-255)</label>
                     <input
+                      id="rgb-b"
                       type="number"
                       min="0"
                       max="255"
@@ -241,6 +245,7 @@ export default function ColorConverter() {
               {colorPalettes.map((color, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => handleHexChange(color.hex, 'hex-to-rgb')}
                   className="w-full text-left p-3 bg-gray-900 hover:bg-gray-800 rounded-lg border border-gray-800 hover:border-gray-700 transition-all flex items-center gap-3"
                 >

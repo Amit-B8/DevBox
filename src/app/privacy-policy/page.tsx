@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { createPageMetadata } from '@/lib/site';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'Privacy Policy',
+  description: 'Read how DevBox handles browser-local processing, optional localStorage preferences, and static hosting without user accounts.',
+  path: '/privacy-policy',
+});
 
 export default function PrivacyPolicyPage() {
   return (

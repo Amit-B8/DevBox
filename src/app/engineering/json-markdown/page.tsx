@@ -2,9 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Editor from '@monaco-editor/react';
+import dynamic from 'next/dynamic';
 import CopyButton from '@/components/CopyButton';
 import DownloadTextButton from '@/components/DownloadTextButton';
+
+const Editor = dynamic(() => import('@monaco-editor/react'), {
+  ssr: false,
+  loading: () => <div className="flex h-full min-h-[220px] items-center justify-center bg-gray-950/60 p-4 text-sm text-gray-400">Loading editor...</div>,
+});
 
 const defaultInputText = '{\n  "projectName": "DevBox",\n  "status": "Active"\n}';
 
@@ -108,24 +113,25 @@ export default function JsonToMarkdown() {
   const outputLang = mode === 'j2m' ? 'markdown' : 'json';
 
   return (
-    <main className="min-h-screen p-8 bg-gray-950 text-white flex flex-col">
+    <main className="min-h-screen px-4 py-8 sm:p-8 bg-gray-950 text-white flex flex-col">
       <div className="max-w-7xl mx-auto w-full flex-grow flex flex-col">
         
         <Link href="/engineering" className="text-blue-400 hover:text-blue-300 text-sm mb-6 inline-block">
           &larr; Back to Engineering Tools
         </Link>
         
-        <header className="mb-8 flex justify-between items-end">
+        <header className="mb-8 flex flex-wrap justify-between items-end gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">JSON ⇄ Markdown</h1>
             <p className="text-gray-400 mt-1">Convert JSON payloads into formatted Markdown tables and back.</p>
           </div>
           <button 
+            type="button"
             onClick={toggleMode}
-            className="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2"
+            className="min-h-11 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2"
           >
             <span>Swap Direction</span>
-            <span>🔁</span>
+            <span aria-hidden="true">🔁</span>
           </button>
         </header>
 
@@ -136,8 +142,9 @@ export default function JsonToMarkdown() {
             <div className="bg-gray-800 px-4 py-3 text-sm font-semibold text-gray-300 border-b border-gray-700 flex justify-between items-center">
               <span>Input: {inputLang.toUpperCase()}</span>
               <button 
+                type="button"
                 onClick={handleConvert}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-md text-sm font-medium transition shadow-sm"
+                className="min-h-11 bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-md text-sm font-medium transition shadow-sm"
               >
                 Convert &rarr;
               </button>
@@ -162,7 +169,7 @@ export default function JsonToMarkdown() {
               <DownloadTextButton text={outputText} disabled={!!error} filename={mode === 'j2m' ? 'devbox-table.md' : 'devbox-data.json'} type={mode === 'j2m' ? 'text/markdown;charset=utf-8' : 'application/json'} />
             </div>
             {error ? (
-              <div className="p-4 text-red-400 text-sm bg-red-950/20 h-full border-t-2 border-red-900/50">
+              <div role="alert" className="p-4 text-red-400 text-sm bg-red-950/20 h-full border-t-2 border-red-900/50">
                 ⚠️ {error}
               </div>
             ) : (

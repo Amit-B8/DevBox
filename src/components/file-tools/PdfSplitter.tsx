@@ -24,7 +24,7 @@ export default function PdfSplitter() {
 
   async function upload(files: File[]) {
     if (task.busy) return;
-    if (files.length !== 1) { task.setError('Choose one PDF at a time.'); return; }
+    if (files.length !== 1) { clearResult(); task.setStatus(''); task.setError('Choose one PDF at a time.'); return; }
     reset();
     const token = task.begin('Reading PDF…');
     if (token === null) return;

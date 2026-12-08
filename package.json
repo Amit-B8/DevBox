@@ -4,29 +4,31 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:file-tools": "node scripts/test-file-tools.mjs",
-    "test:experience": "node --test scripts/test-experience.mjs scripts/test-ui-state.mjs"
+    "test:experience": "node --test scripts/test-experience.mjs scripts/test-ui-state.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
     "fflate": "^0.8.3",
     "lucide-react": "^1.37.0",
-    "next": "16.2.12",
+    "next": "16.5.1",
     "pdf-lib": "^1.17.1",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.12",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

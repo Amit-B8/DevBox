@@ -57,7 +57,7 @@ export default function ImagesToPdf() {
       if (!task.current(token)) return;
       setImages((existing) => [...existing, ...added]);
       committed = true;
-      task.setStatus(`${images.length + added.length} images ready. Use Move up and Move down to set the page order.`);
+      task.setStatus(`${images.length + added.length} ${images.length + added.length === 1 ? 'image' : 'images'} ready. Use Move up and Move down to set the page order.`);
     } catch (error) {
       if (task.current(token)) {
         task.setError(`${error instanceof Error ? error.message : 'Could not read these images.'} No images from this batch were added.`);
@@ -124,7 +124,7 @@ export default function ImagesToPdf() {
   return <section aria-label="Images to PDF converter" className={panel} aria-busy={task.busy}>
     <FileDropzone accept={imageAccept} multiple label="Choose images" disabled={task.busy} onFiles={addFiles} hint="JPEG, PNG, and WebP. Up to 20 images; 20 MB per file, 60 MB and 80 megapixels total. Each image: up to 24 megapixels and 8,192 pixels per edge." />
     {images.length > 0 && <>
-      <h2 className="mt-6 font-semibold">Page order ({images.length} images)</h2>
+      <h2 className="mt-6 font-semibold">Page order ({images.length} {images.length === 1 ? 'image' : 'images'})</h2>
       <ol className="mt-3 space-y-3">
         {images.map((item, index) => <li key={item.id} className="flex flex-col gap-3 rounded-lg border border-gray-700 p-3 sm:flex-row sm:items-center">
           <Image unoptimized src={item.thumbnail} width={96} height={96} alt={`Preview for page ${index + 1}`} className="h-24 w-24 shrink-0 rounded bg-gray-800 object-contain" />
@@ -145,9 +145,14 @@ export default function ImagesToPdf() {
         <label className="text-sm">Orientation<select value={orientation} onChange={(event) => { setOrientation(event.target.value as PdfOrientation); invalidate(); }} className={field}><option value="auto">Automatic (per image)</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
       </fieldset>
       <p className="mt-3 text-sm text-gray-400">Each image becomes one page without stretching. Transparent areas become white. Images are re-encoded as high-quality JPEG; animation and image metadata are not preserved.</p>
-      <button type="button" disabled={task.busy} onClick={convert} className={`${primaryButton} mt-5`}>Create PDF</button>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button type="button" disabled={task.busy} onClick={convert} className={primaryButton}>Create PDF</button>
+        {(images.length > 0 || task.busy || task.error) && <button type="button" className={button} onClick={reset}>{task.busy ? 'Cancel and clear all' : 'Clear all images'}</button>}
+      </div>
     </>}
-    {(images.length > 0 || task.busy || task.error) && <button type="button" className={`${button} mt-5 sm:ml-3`} onClick={reset}>{task.busy ? 'Cancel and clear all' : 'Clear all images'}</button>}
+    {images.length === 0 && (task.busy || task.error) && <div className="mt-5">
+      <button type="button" className={button} onClick={reset}>{task.busy ? 'Cancel and clear all' : 'Clear all images'}</button>
+    </div>}
     <p role="status" className="mt-4 text-sm text-gray-300">{task.status}</p>
     <p role="alert" className="mt-2 text-sm text-red-300">{task.error}</p>
     {result && <a href={result.url} download="images-combined.pdf" className={`${primaryButton} mt-4`}>Download PDF ({formatBytes(result.size)})</a>}

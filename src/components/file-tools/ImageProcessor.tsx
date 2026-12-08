@@ -30,7 +30,7 @@ export default function ImageProcessor({ mode }: { mode: 'convert' | 'compress' 
   }
   async function upload(files: File[]) {
     if (task.busy) return;
-    if (files.length !== 1) { task.setError('Choose one image at a time.'); return; }
+    if (files.length !== 1) { invalidate(); task.setError('Choose one image at a time.'); return; }
     reset();
     const token = task.begin('Reading image…');
     if (token === null) return;
@@ -114,9 +114,14 @@ export default function ImageProcessor({ mode }: { mode: 'convert' | 'compress' 
           </div>}
         </>}
       </fieldset>
-      <button type="button" className={`${primaryButton} mt-5`} disabled={task.busy} onClick={process}>{compress ? 'Compress image' : 'Convert image'}</button>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button type="button" className={primaryButton} disabled={task.busy} onClick={process}>{compress ? 'Compress image' : 'Convert image'}</button>
+        {(source || task.busy || task.error) && <button type="button" className={button} onClick={reset}>{task.busy ? 'Cancel and reset' : 'Reset'}</button>}
+      </div>
     </>}
-    {(source || task.busy || task.error) && <button type="button" className={`${button} ml-0 mt-5 sm:ml-3`} onClick={reset}>{task.busy ? 'Cancel and reset' : 'Reset'}</button>}
+    {!source && (task.busy || task.error) && <div className="mt-5">
+      <button type="button" className={button} onClick={reset}>{task.busy ? 'Cancel and reset' : 'Reset'}</button>
+    </div>}
     <p role="status" className="mt-4 text-sm text-gray-300">{task.status}</p>
     <p role="alert" className="mt-2 text-sm text-red-300">{task.error}</p>
     {result && change && <div className="mt-5 rounded-lg border border-gray-700 p-4">

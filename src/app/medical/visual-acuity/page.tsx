@@ -3,44 +3,28 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowLeft, Eye } from 'lucide-react';
+import { convertLogMARToSnellen, convertSnellenToLogMAR } from '@/lib/calculator-validation';
 
 export default function VisualAcuityConverter() {
   const [snellenInput, setSnellenInput] = useState('');
   const [logmarResult, setLogmarResult] = useState<number | string | null>(null);
   const [conversionMode, setConversionMode] = useState<'snellen-to-logmar' | 'logmar-to-snellen'>('snellen-to-logmar');
-
-  // Convert Snellen to LogMAR
-  const convertSnellenToLogMAR = (snellen: string) => {
-    // Parse "20/20" format
-    const parts = snellen.split('/');
-    if (parts.length !== 2) return null;
-    
-    const numerator = parseFloat(parts[0]);
-    const denominator = parseFloat(parts[1]);
-    
-    if (!numerator || !denominator || numerator <= 0 || denominator <= 0) return null;
-    
-    const logmar = Math.log10(denominator / numerator);
-    return parseFloat(logmar.toFixed(2));
-  };
-
-  // Convert LogMAR to Snellen
-  const convertLogMARToSnellen = (logmar: string) => {
-    const logmarNum = parseFloat(logmar);
-    if (isNaN(logmarNum)) return null;
-    
-    // Assuming standard 20/x format
-    const denominator = 20 * Math.pow(10, logmarNum);
-    return `20/${Math.round(denominator)}`;
-  };
+  const [error, setError] = useState('');
 
   const handleConvert = () => {
+    setError('');
     if (conversionMode === 'snellen-to-logmar') {
       const result = convertSnellenToLogMAR(snellenInput);
       setLogmarResult(result);
+      if (result === null) {
+        setError('Enter a valid Snellen fraction such as 20/40.');
+      }
     } else {
       const result = convertLogMARToSnellen(snellenInput);
       setLogmarResult(result ?? null);
+      if (result === null) {
+        setError('Enter a valid numeric LogMAR value such as 0.3.');
+      }
     }
   };
 
@@ -88,7 +72,7 @@ export default function VisualAcuityConverter() {
                 name="mode"
                 value="snellen-to-logmar"
                 checked={conversionMode === 'snellen-to-logmar'}
-                onChange={(e) => setConversionMode(e.target.value as 'snellen-to-logmar' | 'logmar-to-snellen')}
+                onChange={(e) => { setConversionMode(e.target.value as 'snellen-to-logmar' | 'logmar-to-snellen'); setLogmarResult(null); setError(''); }}
                 className="w-4 h-4 text-blue-500 cursor-pointer"
               />
               <span className="ml-2 text-sm">Snellen → LogMAR</span>
@@ -99,7 +83,7 @@ export default function VisualAcuityConverter() {
                 name="mode"
                 value="logmar-to-snellen"
                 checked={conversionMode === 'logmar-to-snellen'}
-                onChange={(e) => setConversionMode(e.target.value as 'snellen-to-logmar' | 'logmar-to-snellen')}
+                onChange={(e) => { setConversionMode(e.target.value as 'snellen-to-logmar' | 'logmar-to-snellen'); setLogmarResult(null); setError(''); }}
                 className="w-4 h-4 text-blue-500 cursor-pointer"
               />
               <span className="ml-2 text-sm">LogMAR → Snellen</span>
@@ -109,13 +93,14 @@ export default function VisualAcuityConverter() {
           {/* Input Section */}
           <div className="space-y-4 p-6 bg-gray-900 rounded-lg border border-gray-800">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label htmlFor="acuity-input" className="block text-sm font-medium text-gray-300 mb-2">
                 {conversionMode === 'snellen-to-logmar' ? 'Snellen Fraction' : 'LogMAR Value'}
               </label>
               <input
+                id="acuity-input"
                 type="text"
                 value={snellenInput}
-                onChange={(e) => setSnellenInput(e.target.value)}
+                onChange={(e) => { setSnellenInput(e.target.value); setLogmarResult(null); setError(''); }}
                 placeholder={conversionMode === 'snellen-to-logmar' ? 'e.g., 20/20' : 'e.g., 0.0'}
                 className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
@@ -124,9 +109,16 @@ export default function VisualAcuityConverter() {
               )}
             </div>
 
+            {error && (
+              <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+                {error}
+              </p>
+            )}
+
             <button
+              type="button"
               onClick={handleConvert}
-              className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors duration-200"
+              className="min-h-11 w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors duration-200"
             >
               Convert
             </button>

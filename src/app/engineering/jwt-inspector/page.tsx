@@ -66,7 +66,7 @@ export default function JWTInspector() {
   };
 
   return (
-    <main className="min-h-screen p-8 bg-gray-950 text-white flex flex-col">
+    <main className="min-h-screen px-4 py-8 sm:p-8 bg-gray-950 text-white flex flex-col">
       <div className="max-w-5xl mx-auto w-full flex-grow flex flex-col">
         
         <Link href="/engineering" className="text-blue-400 hover:text-blue-300 text-sm mb-6 inline-block">
@@ -80,18 +80,20 @@ export default function JWTInspector() {
 
         {/* Input Section */}
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl mb-6">
-          <div className="flex justify-between items-center mb-3">
-            <label className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+          <div className="flex justify-between items-center mb-3 gap-3">
+            <label htmlFor="jwt-input" className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
               Encoded JWT String
             </label>
             <button 
+              type="button"
               onClick={handleClear}
-              className="bg-gray-700 hover:bg-red-500/80 border border-gray-600 hover:border-red-500 text-gray-200 px-3 py-1 rounded-md text-xs font-medium transition-all shadow-sm"
+              className="min-h-11 bg-gray-700 hover:bg-red-500/80 border border-gray-600 hover:border-red-500 text-gray-200 px-3 py-1 rounded-md text-xs font-medium transition-all shadow-sm"
             >
               Clear Input
             </button>
           </div>
           <textarea
+            id="jwt-input"
             value={token}
             onChange={(e) => handleDecode(e.target.value)}
             placeholder="Paste your JSON Web Token here (eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...)"
@@ -101,7 +103,7 @@ export default function JWTInspector() {
 
         {/* Error Handling */}
         {error && (
-          <div className="bg-red-900/20 border border-red-500/50 text-red-400 px-4 py-3 rounded-lg mb-6 font-medium text-sm">
+          <div role="alert" className="bg-red-900/20 border border-red-500/50 text-red-400 px-4 py-3 rounded-lg mb-6 font-medium text-sm">
             {error}
           </div>
         )}

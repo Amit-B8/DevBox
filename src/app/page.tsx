@@ -8,7 +8,6 @@ import { getToolMatchScore, sortTools } from '@/lib/tool-search';
 import { useSearchQuery } from '@/components/useSearchQuery';
 import RecentTools from '@/components/RecentTools';
 import { FAVORITES_KEY, readToolIds, useStoredToolIds } from '@/components/useStoredToolIds';
-import SoundSettings from '@/components/SoundSettings';
 import { playUiSound } from '@/lib/ui-sounds';
 
 type DashboardSection = {
@@ -108,11 +107,10 @@ const dashboardStats = {
 };
 
 export default function Home() {
-  const headerRef = useRef<HTMLElement>(null);
+  const stickyBarRef = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useSearchQuery();
   const [favoriteIds, saveFavorites] = useStoredToolIds(FAVORITES_KEY);
   const [favoriteNotice, setFavoriteNotice] = useState('');
-  const [sortOrder, setSortOrder] = useState('recommended');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
 
@@ -159,8 +157,8 @@ export default function Home() {
     const favs = favoriteIds.map((id) => toolMap.get(id)).filter((tool): tool is Tool => Boolean(tool));
 
     const matched = normalizedQuery ? favs.filter((tool) => getToolMatchScore(tool, normalizedQuery) > 0) : favs;
-    return sortTools(matched, normalizedQuery, sortOrder === 'name');
-  }, [favoriteIds, toolMap, searchQuery, sortOrder]);
+    return sortTools(matched, normalizedQuery);
+  }, [favoriteIds, toolMap, searchQuery]);
 
   const filteredSections = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -183,12 +181,12 @@ export default function Home() {
 
         return {
           ...section,
-          tools: sortTools(matchedTools, normalizedQuery, sortOrder === 'name'),
+          tools: sortTools(matchedTools, normalizedQuery),
           visible: normalizedQuery.length === 0 || sectionTitleMatch || matchedTools.length > 0,
         };
       })
       .filter((section) => section.visible);
-  }, [searchQuery, toolMap, sortOrder]);
+  }, [searchQuery, toolMap]);
 
   const matchingToolCount = favoritesOnly ? favoriteTools.length : new Set([
     ...filteredSections.flatMap(section => section.tools.map(tool => tool.id)),
@@ -202,8 +200,8 @@ export default function Home() {
     requestAnimationFrame(() => {
       const section = document.getElementById(sectionId);
       if (!section) return;
-      const header = headerRef.current;
-      const offset = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+      const stickyBar = stickyBarRef.current;
+      const offset = stickyBar && getComputedStyle(stickyBar).position === 'sticky' ? stickyBar.offsetHeight : 0;
       window.scrollTo({
         top: window.scrollY + section.getBoundingClientRect().top - offset - 16,
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
@@ -213,59 +211,59 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-gray-950 text-white">
-      <header ref={headerRef} className="top-0 z-30 border-b border-gray-800 bg-gray-950/85 backdrop-blur-sm md:sticky">
-        <div className="mx-auto max-w-6xl px-5 py-4 sm:px-6">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-slate-400">DevBox</p>
-                <h1 className="text-lg font-semibold text-gray-100">Tools for Developers, Engineers, and Technical Workflows</h1>
-              </div>
+      <header className="border-b border-gray-800/60 bg-gray-950">
+        <div className="mx-auto max-w-6xl px-5 py-3 sm:px-6 sm:py-4">
+          <p className="text-xs uppercase tracking-[0.2em] text-slate-400">DevBox</p>
+          <h1 className="text-lg font-semibold text-gray-100">Free Online Tools for Everyday Tasks, Study, and Technical Work</h1>
+        </div>
+      </header>
 
-              <div className="relative w-full md:max-w-xl">
-                <label htmlFor="tool-search" className="sr-only">
-                  Search DevBox tools and categories
-                </label>
-                <input
-                  id="tool-search"
-                  type="text"
-                  maxLength={200}
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  onKeyDown={(event) => { if (event.key === 'Escape') setSearchQuery(''); }}
-                  placeholder="Search tools, categories, or disciplines..."
-                  title="Press Ctrl+K (Cmd+K on Mac) or / to search; Escape clears your search."
-                  className="w-full rounded-lg border border-gray-700 bg-gray-900 py-2.5 pl-4 pr-24 text-sm text-white placeholder:text-gray-500 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/40"
-                />
-                <div className="absolute inset-y-0 right-1.5 flex items-center gap-1.5">
-                  {searchQuery ? (
-                    <button
-                      type="button"
-                      aria-label="Clear search"
-                      title="Clear search (Escape)"
-                      onClick={() => {
-                        setSearchQuery('');
-                        document.getElementById('tool-search')?.focus();
-                      }}
-                      className="rounded px-2 py-1 text-xs text-slate-400 hover:bg-gray-800 hover:text-white transition-colors"
-                    >
-                      Clear
-                    </button>
-                  ) : (
-                    <span className="hidden items-center gap-1 rounded border border-gray-700/80 bg-gray-800/80 px-2 py-0.5 text-[10px] font-medium text-gray-400 sm:flex">
-                      <kbd className="font-mono">Ctrl</kbd> <kbd className="font-mono">K</kbd>
-                    </span>
-                  )}
-                </div>
+      <div ref={stickyBarRef} data-testid="sticky-controls" className="sticky top-0 z-30 border-b border-gray-800 bg-gray-950/90 backdrop-blur-md">
+        <div className="mx-auto max-w-6xl px-5 py-2.5 sm:px-6">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+            <div className="relative w-full shrink-0 lg:max-w-sm">
+              <label htmlFor="tool-search" className="sr-only">
+                Search DevBox tools and categories
+              </label>
+              <input
+                id="tool-search"
+                type="text"
+                maxLength={200}
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                onKeyDown={(event) => { if (event.key === 'Escape') setSearchQuery(''); }}
+                placeholder="Search tools, categories, or disciplines..."
+                title="Press Ctrl+K (Cmd+K on Mac) or / to search; Escape clears your search."
+                className={`w-full rounded-lg border border-gray-700 bg-gray-900 py-2 pl-3.5 text-sm text-white placeholder:text-gray-500 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/40 ${searchQuery ? 'pr-16' : 'pr-4 sm:pr-24'}`}
+              />
+              <div className="absolute inset-y-0 right-1.5 flex items-center gap-1.5">
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    title="Clear search (Escape)"
+                    onClick={() => {
+                      setSearchQuery('');
+                      document.getElementById('tool-search')?.focus();
+                    }}
+                    className="rounded px-2 py-1 text-xs text-slate-400 hover:bg-gray-800 hover:text-white transition-colors"
+                  >
+                    Clear
+                  </button>
+                ) : (
+                  <span className="hidden items-center gap-1 rounded border border-gray-700/80 bg-gray-800/80 px-2 py-0.5 text-[10px] font-medium text-gray-400 sm:flex">
+                    <kbd className="font-mono">Ctrl</kbd> <kbd className="font-mono">K</kbd>
+                  </span>
+                )}
               </div>
             </div>
 
-            <nav className="flex flex-wrap gap-2">
+            <nav aria-label="Tool categories and favorites filter" className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {favoriteTools.length > 0 && (
                 <button
                   type="button"
                   onClick={() => scrollToSection('favorites')}
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/50 bg-amber-950/40 px-3 py-1.5 text-xs font-medium text-amber-300 transition-colors duration-200 hover:border-amber-400 hover:text-amber-200"
+                  className="inline-flex min-h-9 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-amber-500/50 bg-amber-950/40 px-3 py-1.5 text-xs font-medium text-amber-300 transition-colors duration-200 hover:border-amber-400 hover:text-amber-200"
                 >
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                   Favorites ({favoriteIds.length})
@@ -276,35 +274,38 @@ export default function Home() {
                   key={section.id}
                   type="button"
                   onClick={() => scrollToSection(section.id)}
-                  className="rounded-full border border-gray-700 bg-gray-900/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors duration-200 hover:border-slate-500 hover:text-white"
+                  className="min-h-9 shrink-0 whitespace-nowrap rounded-full border border-gray-700 bg-gray-900/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors duration-200 hover:border-slate-500 hover:text-white"
                 >
                   {section.label}
                 </button>
               ))}
+              <button
+                type="button"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly((current) => !current)}
+                className={`inline-flex min-h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-200 ${
+                  favoritesOnly
+                    ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                    : 'border-gray-700 bg-gray-900/60 text-gray-300 hover:border-amber-500/50 hover:text-amber-200'
+                }`}
+              >
+                <Star className={`h-3.5 w-3.5 ${favoritesOnly ? 'fill-amber-400 text-amber-400' : 'text-amber-400'}`} />
+                Show favorites only
+              </button>
             </nav>
-            <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
-            <label className="flex flex-wrap items-center gap-3 text-sm text-gray-400">
-              Sort tools
-              <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="min-h-11 max-w-full rounded-lg border border-gray-700 bg-gray-900 px-3 text-gray-200">
-                <option value="recommended">Recommended / best match</option>
-                <option value="name">Name A–Z</option>
-              </select>
-            </label>
-            <label className="flex min-h-11 items-center gap-3 text-sm text-gray-300">
-              <input type="checkbox" checked={favoritesOnly} onChange={(event) => setFavoritesOnly(event.target.checked)} className="h-5 w-5 accent-amber-400" />
-              Show favorites only
-            </label>
-            <SoundSettings />
-            </div>
-            <div>
-            <p role="status" aria-atomic="true" className="text-sm text-gray-400">
-              {(searchQuery.trim() || favoritesOnly) && `${formatToolCount(matchingToolCount)} found`}
-            </p>
-            <p role="status" className="text-sm text-amber-300">{favoriteNotice}</p>
-            </div>
           </div>
+          {(searchQuery.trim() || favoritesOnly || favoriteNotice) && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {(searchQuery.trim() || favoritesOnly) && (
+                <p role="status" aria-atomic="true" className="text-sm text-gray-400">
+                  {formatToolCount(matchingToolCount)} found
+                </p>
+              )}
+              {favoriteNotice && <p role="status" className="text-sm text-amber-300">{favoriteNotice}</p>}
+            </div>
+          )}
         </div>
-      </header>
+      </div>
 
       <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
         <section className="mb-10 rounded-3xl border border-gray-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 shadow-2xl shadow-black/20 sm:p-8">
@@ -315,7 +316,7 @@ export default function Home() {
                 Welcome to DevBox.
               </h2>
               <p className="mt-4 max-w-2xl text-base text-gray-400 leading-relaxed">
-                Find the right utility in seconds with tools for engineering, mathematics, healthcare, finance, and everyday productivity. Press <kbd className="rounded border border-gray-700 bg-gray-800 px-1.5 py-0.5 text-xs font-mono text-gray-300">Ctrl+K</kbd> to search anytime.
+                Quick, browser-based tools for everyday tasks, school, work, engineering, healthcare, mathematics, finance, and programming. Press <kbd className="rounded border border-gray-700 bg-gray-800 px-1.5 py-0.5 text-xs font-mono text-gray-300">Ctrl+K</kbd> to search anytime.
               </p>
 
               <div className="mt-5 flex flex-wrap gap-2">
@@ -363,8 +364,12 @@ export default function Home() {
           </div>
         </section>
 
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold tracking-tight text-gray-100">Browse tools</h2>
+          {!searchQuery.trim() && !favoritesOnly && <RecentTools />}
+        </div>
+
         {/* Favorites Pinned Section */}
-        {!searchQuery.trim() && !favoritesOnly && <RecentTools />}
         {favoriteTools.length > 0 && (
           <section
             id="favorites"

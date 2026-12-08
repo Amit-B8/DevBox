@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { createPageMetadata } from '@/lib/site';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'Contact',
+  description: 'Find how to submit feedback, corrections, or bug reports for DevBox utilities.',
+  path: '/contact',
+});
 
 export default function ContactPage() {
   return (
