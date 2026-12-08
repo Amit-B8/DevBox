@@ -2,9 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Editor from '@monaco-editor/react';
+import dynamic from 'next/dynamic';
 import CopyButton from '@/components/CopyButton';
 import DownloadTextButton from '@/components/DownloadTextButton';
+
+const Editor = dynamic(() => import('@monaco-editor/react'), {
+  ssr: false,
+  loading: () => <div className="flex h-full min-h-[220px] items-center justify-center bg-gray-950/60 p-4 text-sm text-gray-400">Loading editor...</div>,
+});
 
 const defaultInputText = '{\n  "projectName": "DevBox",\n  "status": "Active"\n}';
 

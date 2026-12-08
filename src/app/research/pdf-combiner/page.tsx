@@ -3,7 +3,6 @@
 import { ChangeEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowDown, ArrowLeft, ArrowUp, FileStack, GripVertical, Merge, Trash2, Upload } from 'lucide-react';
-import { PDFDocument } from 'pdf-lib';
 import RelatedTools from '@/components/file-tools/RelatedTools';
 
 const MAX_FILES = 30;
@@ -77,6 +76,7 @@ export default function PdfCombiner() {
     setError('');
 
     try {
+      const { PDFDocument } = await import('pdf-lib');
       const combinedPdf = await PDFDocument.create();
 
       for (const file of files) {
@@ -98,7 +98,7 @@ export default function PdfCombiner() {
       document.body.appendChild(downloadLink);
       downloadLink.click();
       downloadLink.remove();
-      URL.revokeObjectURL(downloadUrl);
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
     } catch {
       setError('One of the selected files could not be read as a valid PDF.');
     } finally {
