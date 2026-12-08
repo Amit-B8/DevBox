@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { createPageMetadata } from '@/lib/site';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'About DevBox',
+  description: 'Learn how DevBox organizes browser-based engineering, math, medical, finance, and file tools into a static, no-account utility suite.',
+  path: '/about',
+});
 
 export default function AboutPage() {
   return (

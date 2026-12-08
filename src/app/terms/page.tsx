@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { createPageMetadata } from '@/lib/site';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'Terms of Use',
+  description: 'Review DevBox terms of use, informational disclaimers, and user verification responsibilities for calculators and utilities.',
+  path: '/terms',
+});
 
 export default function TermsPage() {
   return (
