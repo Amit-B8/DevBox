@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:file-tools": "node scripts/test-file-tools.mjs"
+    "test:file-tools": "node scripts/test-file-tools.mjs",
+    "test:experience": "node --test scripts/test-experience.mjs scripts/test-ui-state.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

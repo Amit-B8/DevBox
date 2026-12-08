@@ -1,9 +1,15 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import ToolCard from '@/components/ToolCard';
 import { tools, type Tool, formatToolCount } from '@/data/tools';
 import { Star } from 'lucide-react';
+import { getToolMatchScore, sortTools } from '@/lib/tool-search';
+import { useSearchQuery } from '@/components/useSearchQuery';
+import RecentTools from '@/components/RecentTools';
+import { FAVORITES_KEY, readToolIds, useStoredToolIds } from '@/components/useStoredToolIds';
+import SoundSettings from '@/components/SoundSettings';
+import { playUiSound } from '@/lib/ui-sounds';
 
 type DashboardSection = {
   id: string;
@@ -96,62 +102,19 @@ const groupToolsByDiscipline = (sectionTools: Tool[]) => {
   }));
 };
 
-const getToolMatchScore = (tool: Tool, query: string) => {
-  const normalizedQuery = query.toLowerCase();
-  const name = tool.name.toLowerCase();
-  const discipline = tool.discipline.toLowerCase();
-  const subcategory = tool.subcategory?.toLowerCase() ?? '';
-  const description = tool.description.toLowerCase();
-
-  if (name === normalizedQuery || tool.id.toLowerCase() === normalizedQuery) {
-    return 100;
-  }
-
-  if (name.includes(normalizedQuery)) {
-    return 80;
-  }
-
-  if (discipline.includes(normalizedQuery) || subcategory.includes(normalizedQuery)) {
-    return 70;
-  }
-
-  if (description.includes(normalizedQuery)) {
-    return 20;
-  }
-
-  return 0;
-};
-
 const dashboardStats = {
   categories: dashboardSections.length,
   tools: tools.length,
 };
 
-const FAVORITES_STORAGE_KEY = 'devbox-favorite-tools';
-const knownToolIds = new Set(tools.map(tool => tool.id));
-
 export default function Home() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const headerRef = useRef<HTMLElement>(null);
+  const [searchQuery, setSearchQuery] = useSearchQuery();
+  const [favoriteIds, saveFavorites] = useStoredToolIds(FAVORITES_KEY);
   const [favoriteNotice, setFavoriteNotice] = useState('');
-
-  // Load favorites from localStorage on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const validIds = [...new Set(parsed.filter((id): id is string => typeof id === 'string' && knownToolIds.has(id)))];
-          // Read browser storage after hydration so server and initial client output match.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setFavoriteIds(validIds);
-        }
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, []);
+  const [sortOrder, setSortOrder] = useState('recommended');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
 
   // Global Keyboard shortcut listener (Ctrl+K / Cmd+K / '/')
   useEffect(() => {
@@ -183,14 +146,10 @@ export default function Home() {
   }, []);
 
   const toggleFavorite = (toolId: string) => {
-    const next = favoriteIds.includes(toolId) ? favoriteIds.filter(id => id !== toolId) : [...favoriteIds, toolId];
-    setFavoriteIds(next);
-    try {
-      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
-      setFavoriteNotice('');
-    } catch {
-      setFavoriteNotice('Favorites work for this visit, but your browser could not save them.');
-    }
+    const current = readToolIds(FAVORITES_KEY);
+    const next = current.includes(toolId) ? current.filter(id => id !== toolId) : [...current, toolId];
+    setFavoriteNotice(saveFavorites(next) ? '' : 'Favorites work for this visit, but your browser could not save them.');
+    void playUiSound();
   };
 
   const toolMap = useMemo(() => new Map<string, Tool>(tools.map((t) => [t.id, t])), []);
@@ -199,12 +158,9 @@ export default function Home() {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const favs = favoriteIds.map((id) => toolMap.get(id)).filter((tool): tool is Tool => Boolean(tool));
 
-    if (!normalizedQuery) {
-      return favs;
-    }
-
-    return favs.filter((tool) => getToolMatchScore(tool, normalizedQuery) > 0);
-  }, [favoriteIds, toolMap, searchQuery]);
+    const matched = normalizedQuery ? favs.filter((tool) => getToolMatchScore(tool, normalizedQuery) > 0) : favs;
+    return sortTools(matched, normalizedQuery, sortOrder === 'name');
+  }, [favoriteIds, toolMap, searchQuery, sortOrder]);
 
   const filteredSections = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -227,28 +183,37 @@ export default function Home() {
 
         return {
           ...section,
-          tools: matchedTools,
+          tools: sortTools(matchedTools, normalizedQuery, sortOrder === 'name'),
           visible: normalizedQuery.length === 0 || sectionTitleMatch || matchedTools.length > 0,
         };
       })
       .filter((section) => section.visible);
-  }, [searchQuery, toolMap]);
+  }, [searchQuery, toolMap, sortOrder]);
 
-  const matchingToolCount = new Set([
+  const matchingToolCount = favoritesOnly ? favoriteTools.length : new Set([
     ...filteredSections.flatMap(section => section.tools.map(tool => tool.id)),
     ...favoriteTools.map(tool => tool.id),
   ]).size;
 
   const scrollToSection = (sectionId: string) => {
-    document.getElementById(sectionId)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
+    setFavoritesOnly(false);
+    setSearchQuery('');
+    setCollapsedSections((current) => current.filter((id) => id !== sectionId));
+    requestAnimationFrame(() => {
+      const section = document.getElementById(sectionId);
+      if (!section) return;
+      const header = headerRef.current;
+      const offset = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+      window.scrollTo({
+        top: window.scrollY + section.getBoundingClientRect().top - offset - 16,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
     });
   };
 
   return (
     <main className="min-h-screen bg-gray-950 text-white">
-      <header className="top-0 z-30 border-b border-gray-800 bg-gray-950/85 backdrop-blur-sm md:sticky">
+      <header ref={headerRef} className="top-0 z-30 border-b border-gray-800 bg-gray-950/85 backdrop-blur-sm md:sticky">
         <div className="mx-auto max-w-6xl px-5 py-4 sm:px-6">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -264,6 +229,7 @@ export default function Home() {
                 <input
                   id="tool-search"
                   type="text"
+                  maxLength={200}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   onKeyDown={(event) => { if (event.key === 'Escape') setSearchQuery(''); }}
@@ -316,10 +282,26 @@ export default function Home() {
                 </button>
               ))}
             </nav>
+            <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
+            <label className="flex flex-wrap items-center gap-3 text-sm text-gray-400">
+              Sort tools
+              <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="min-h-11 max-w-full rounded-lg border border-gray-700 bg-gray-900 px-3 text-gray-200">
+                <option value="recommended">Recommended / best match</option>
+                <option value="name">Name A–Z</option>
+              </select>
+            </label>
+            <label className="flex min-h-11 items-center gap-3 text-sm text-gray-300">
+              <input type="checkbox" checked={favoritesOnly} onChange={(event) => setFavoritesOnly(event.target.checked)} className="h-5 w-5 accent-amber-400" />
+              Show favorites only
+            </label>
+            <SoundSettings />
+            </div>
+            <div>
             <p role="status" aria-atomic="true" className="text-sm text-gray-400">
-              {searchQuery.trim() && `${formatToolCount(matchingToolCount)} found`}
+              {(searchQuery.trim() || favoritesOnly) && `${formatToolCount(matchingToolCount)} found`}
             </p>
             <p role="status" className="text-sm text-amber-300">{favoriteNotice}</p>
+            </div>
           </div>
         </div>
       </header>
@@ -382,6 +364,7 @@ export default function Home() {
         </section>
 
         {/* Favorites Pinned Section */}
+        {!searchQuery.trim() && !favoritesOnly && <RecentTools />}
         {favoriteTools.length > 0 && (
           <section
             id="favorites"
@@ -424,7 +407,7 @@ export default function Home() {
           </section>
         )}
 
-        {filteredSections.length > 0 ? (
+        {!favoritesOnly && filteredSections.length > 0 ? (
           filteredSections.map((section) => {
             const engineeringGroups =
               section.id === 'engineering' && section.tools.length > 0
@@ -446,12 +429,18 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${section.accent.badge}`}>
-                    {formatToolCount(section.tools.length)}
-                  </span>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${section.accent.badge}`}>{formatToolCount(section.tools.length)}</span>
+                    <button type="button" aria-controls={`tools-${section.id}`} aria-expanded={!!searchQuery.trim() || !collapsedSections.includes(section.id)} disabled={!!searchQuery.trim()}
+                      onClick={() => setCollapsedSections((current) => current.includes(section.id) ? current.filter((id) => id !== section.id) : [...current, section.id])}
+                      className="min-h-11 rounded-lg px-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">
+                      {!searchQuery.trim() && collapsedSections.includes(section.id) ? 'Expand' : 'Collapse'}
+                      <span className="sr-only"> {section.label}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="px-4 py-4 sm:px-6 sm:py-6">
+                <div id={`tools-${section.id}`} hidden={!searchQuery.trim() && collapsedSections.includes(section.id)} className="px-4 py-4 sm:px-6 sm:py-6">
                   <p className="mb-5 text-sm text-gray-400">{section.description}</p>
 
                   {section.tools.length > 0 ? (
@@ -510,11 +499,13 @@ export default function Home() {
         ) : (
           favoriteTools.length === 0 && (
             <div className="rounded-2xl border border-gray-800 bg-gray-900/50 p-10 text-center">
-              <p className="text-lg font-medium text-gray-200">No tools match your search.</p>
+              <p className="text-lg font-medium text-gray-200">{favoritesOnly ? 'No favorites match this view.' : 'No tools match your search.'}</p>
+              {favoritesOnly && <p className="mt-2 text-sm text-gray-400">Show all tools and use a star to save a favorite.</p>}
               <button
                 type="button"
                 onClick={() => {
                   setSearchQuery('');
+                  setFavoritesOnly(false);
                   document.getElementById('tool-search')?.focus();
                 }}
                 className="mt-4 rounded-lg border border-gray-600 bg-gray-800 px-4 py-2 text-sm font-medium text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"

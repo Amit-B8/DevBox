@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { playUiSound } from '@/lib/ui-sounds';
 import Image from 'next/image';
 import { encodeImage, imageAccept, imageFormats, readImage, type ImageFormat } from '@/lib/browser-images';
 import { fileStem, fitDimensions, formatBytes, sizeChange } from '@/lib/file-tools';
@@ -67,6 +68,7 @@ export default function ImageProcessor({ mode }: { mode: 'convert' | 'compress' 
         const extension = imageFormats.find((item) => item.type === format)!.extension;
         setResult({ url: urls.create(blob), name: `${fileStem(source.file.name)}-${compress ? 'compressed' : 'converted'}.${extension}`, size: blob.size, ...dimensions });
         task.setStatus('Processing complete. Review the result before downloading.');
+        void playUiSound('success');
       } finally { decoded.dispose(); }
     } catch (error) {
       if (task.current(token)) { task.setError(error instanceof Error ? error.message : 'Could not process the image. Try a smaller file.'); task.setStatus(''); }
