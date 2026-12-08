@@ -46,19 +46,21 @@ export default function DataAnonymizer() {
     setCopied(false);
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!outputText) return;
-    navigator.clipboard.writeText(outputText);
-    setCopied(true);
-    
-    // Reset the text back to "Copy" after 2 seconds
-    setTimeout(() => {
+    try {
+      await navigator.clipboard.writeText(outputText);
+      setCopied(true);
+      setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch {
       setCopied(false);
-    }, 2000);
+    }
   };
 
   return (
-    <main className="min-h-screen p-8 bg-gray-950 text-white flex flex-col">
+    <main className="min-h-screen px-4 py-8 sm:p-8 bg-gray-950 text-white flex flex-col">
       <div className="max-w-6xl mx-auto w-full flex-grow flex flex-col">
         
         <Link href="/utilities" className="text-blue-400 hover:text-blue-300 text-sm mb-6 inline-block">
@@ -71,7 +73,7 @@ export default function DataAnonymizer() {
         </header>
 
         {/* Configuration Options */}
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-6 flex gap-6">
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-6 flex flex-wrap gap-4 sm:gap-6">
           <label className="flex items-center space-x-2 cursor-pointer">
             <input 
               type="checkbox" 
@@ -106,27 +108,30 @@ export default function DataAnonymizer() {
           {/* Input Area */}
           <div className="flex-1 flex flex-col">
             <div className="bg-gray-800 px-4 py-3 text-sm font-semibold text-gray-300 border border-gray-700 rounded-t-xl flex justify-between items-center">
-              <span>Raw Data</span>
+              <label htmlFor="anonymizer-input">Raw Data</label>
               <button 
+                type="button"
                 onClick={handleClear}
-                className="bg-gray-700 hover:bg-red-500/80 border border-gray-600 hover:border-red-500 text-gray-200 px-3 py-1 rounded-md text-xs font-medium transition-all shadow-sm"
+                className="min-h-11 bg-gray-700 hover:bg-red-500/80 border border-gray-600 hover:border-red-500 text-gray-200 px-3 py-1 rounded-md text-xs font-medium transition-all shadow-sm"
               >
                 Clear Input
               </button>
             </div>
             <textarea
+              id="anonymizer-input"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Paste your raw text, JSON, or CSV data here...&#10;&#10;Example: John Doe can be reached at john.doe@email.com or (555) 123-4567."
-              className="flex-grow w-full bg-gray-950 border border-t-0 border-gray-700 rounded-b-xl p-4 text-sm font-mono focus:outline-none focus:border-blue-500 resize-none"
+              className="flex-grow min-h-48 w-full bg-gray-950 border border-t-0 border-gray-700 rounded-b-xl p-4 text-sm font-mono focus:outline-none focus:border-blue-500 resize-none"
             />
           </div>
 
           {/* Action Button */}
           <div className="flex items-center justify-center">
             <button 
+              type="button"
               onClick={handleAnonymize}
-              className="bg-blue-600 hover:bg-blue-500 border border-blue-500 text-white px-8 py-3 rounded-xl font-bold text-lg transition-all transform hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(59,130,246,0.4)] shadow-lg w-full lg:w-auto"
+              className="min-h-11 bg-blue-600 hover:bg-blue-500 border border-blue-500 text-white px-8 py-3 rounded-xl font-bold text-lg transition-all transform hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(59,130,246,0.4)] shadow-lg w-full lg:w-auto"
             >
               Anonymize &rarr;
             </button>
@@ -135,11 +140,12 @@ export default function DataAnonymizer() {
           {/* Output Area */}
           <div className="flex-1 flex flex-col">
             <div className="bg-gray-800 px-4 py-3 text-sm font-semibold text-gray-300 border border-gray-700 rounded-t-xl flex justify-between items-center">
-              <span>Sanitized Output</span>
+              <label htmlFor="anonymizer-output">Sanitized Output</label>
               <button 
+                type="button"
                 onClick={handleCopy}
                 disabled={!outputText}
-                className={`text-xs font-medium transition-all px-3 py-1.5 rounded-md border shadow-sm ${
+                className={`min-h-11 text-xs font-medium transition-all px-3 py-1.5 rounded-md border shadow-sm ${
                   copied 
                     ? 'bg-emerald-900/50 border-emerald-500 text-emerald-400' 
                     : 'bg-gray-700 hover:bg-emerald-600 border-gray-600 hover:border-emerald-500 text-gray-200 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-700 disabled:hover:border-gray-600'
@@ -149,11 +155,13 @@ export default function DataAnonymizer() {
               </button>
             </div>
             <textarea
+              id="anonymizer-output"
               readOnly
               value={outputText}
               placeholder="Scrubbed data will appear here..."
-              className="flex-grow w-full bg-gray-950 border border-t-0 border-gray-700 rounded-b-xl p-4 text-sm font-mono text-emerald-400 focus:outline-none resize-none"
+              className="flex-grow min-h-48 w-full bg-gray-950 border border-t-0 border-gray-700 rounded-b-xl p-4 text-sm font-mono text-emerald-400 focus:outline-none resize-none"
             />
+            <span role="status" className="sr-only">{copied ? 'Sanitized output copied to clipboard.' : ''}</span>
           </div>
 
         </div>
