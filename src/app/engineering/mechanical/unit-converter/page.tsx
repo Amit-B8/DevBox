@@ -114,7 +114,8 @@ export default function UnitConverter() {
   };
 
   const currentCategory = unitCategories[category as keyof typeof unitCategories];
-  const availableUnits = Object.entries(currentCategory.units).map(([key, val]) => ({
+  const currentUnits = currentCategory.units as Record<string, UnitDefinition>;
+  const availableUnits = Object.entries(currentUnits).map(([key, val]) => ({
     key,
     ...val
   }));
@@ -149,8 +150,9 @@ export default function UnitConverter() {
               {Object.entries(unitCategories).map(([key, cat]) => (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => handleCategoryChange(key)}
-                  className={`px-4 py-2 rounded font-medium text-sm transition-all ${
+                  className={`min-h-11 px-4 py-2 rounded font-medium text-sm transition-all ${
                     category === key
                       ? 'bg-blue-600 text-white border border-blue-500'
                       : 'bg-gray-900 border border-gray-800 text-gray-300 hover:border-gray-700'
@@ -263,20 +265,11 @@ export default function UnitConverter() {
               <div className="flex items-baseline gap-4">
                 <p className="text-4xl font-bold text-blue-400">{result}</p>
                 <p className="text-lg text-gray-400">
-                  {
-                    (unitCategories[category as keyof typeof unitCategories].units[toUnit as keyof typeof currentCategory.units] as { label: string })
-                      .label
-                  }
+                  {currentUnits[toUnit]?.label}
                 </p>
               </div>
               <p className="text-sm text-gray-500 mt-4">
-                {inputValue} {
-                  (unitCategories[category as keyof typeof unitCategories].units[fromUnit as keyof typeof currentCategory.units] as { label: string })
-                    .label
-                } = {result} {
-                  (unitCategories[category as keyof typeof unitCategories].units[toUnit as keyof typeof currentCategory.units] as { label: string })
-                    .label
-                }
+                {inputValue} {currentUnits[fromUnit]?.label} = {result} {currentUnits[toUnit]?.label}
               </p>
             </div>
           )}
