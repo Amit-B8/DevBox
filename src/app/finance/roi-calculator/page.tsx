@@ -3,34 +3,30 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowLeft, TrendingUp } from 'lucide-react';
+import { calculateRoi } from '@/lib/calculator-validation';
 
 export default function ROICalculator() {
   const [initialInvestment, setInitialInvestment] = useState('');
   const [finalValue, setFinalValue] = useState('');
-  const [roi, setRoi] = useState<number | null>(null);
-  const [profit, setProfit] = useState<number | null>(null);
+  const [result, setResult] = useState<{ initial: number; final: number; profit: number; roi: number } | null>(null);
+  const [error, setError] = useState('');
 
   const calculateROI = () => {
-    const initial = parseFloat(initialInvestment);
-    const final = parseFloat(finalValue);
-
-    if (!initial || initial <= 0 || isNaN(final)) {
-      alert('Please enter valid positive numbers');
-      return;
+    try {
+      const computed = calculateRoi(initialInvestment, finalValue);
+      setError('');
+      setResult(computed);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Please enter valid numbers.');
+      setResult(null);
     }
-
-    const profitValue = final - initial;
-    const roiValue = (profitValue / initial) * 100;
-
-    setProfit(profitValue);
-    setRoi(roiValue);
   };
 
   const handleClear = () => {
     setInitialInvestment('');
     setFinalValue('');
-    setRoi(null);
-    setProfit(null);
+    setResult(null);
+    setError('');
   };
 
   const examples = [
@@ -68,41 +64,51 @@ export default function ROICalculator() {
             {/* Input Section */}
             <div className="p-6 bg-gray-900 rounded-lg border border-gray-800 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="roi-initial" className="block text-sm font-medium text-gray-300 mb-2">
                   Initial Investment ($)
                 </label>
                 <input
+                  id="roi-initial"
                   type="number"
                   value={initialInvestment}
-                  onChange={(e) => setInitialInvestment(e.target.value)}
+                  onChange={(e) => { setInitialInvestment(e.target.value); setResult(null); setError(''); }}
                   placeholder="Enter initial investment amount"
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="roi-final" className="block text-sm font-medium text-gray-300 mb-2">
                   Final Value ($)
                 </label>
                 <input
+                  id="roi-final"
                   type="number"
                   value={finalValue}
-                  onChange={(e) => setFinalValue(e.target.value)}
+                  onChange={(e) => { setFinalValue(e.target.value); setResult(null); setError(''); }}
                   placeholder="Enter final value after investment"
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
 
+              {error && (
+                <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+                  {error}
+                </p>
+              )}
+
               <div className="grid grid-cols-2 gap-3">
                 <button
+                  type="button"
                   onClick={calculateROI}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors duration-200"
+                  className="min-h-11 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors duration-200"
                 >
                   Calculate
                 </button>
                 <button
+                  type="button"
                   onClick={handleClear}
-                  className="px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded font-medium transition-colors duration-200"
+                  className="min-h-11 px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded font-medium transition-colors duration-200"
                 >
                   Clear
                 </button>
@@ -110,22 +116,22 @@ export default function ROICalculator() {
             </div>
 
             {/* Results */}
-            {roi !== null && (
+            {result !== null && (
               <div className="p-6 bg-gray-900 rounded-lg border border-gray-800 space-y-4">
                 <h2 className="text-lg font-semibold text-gray-100">Results</h2>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-4 bg-gray-800 rounded border border-gray-700">
                     <p className="text-xs text-gray-400 mb-1">Profit/Loss</p>
-                    <p className={`text-2xl font-bold ${profit! >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                      ${profit?.toFixed(2)}
+                    <p className={`text-2xl font-bold ${result.profit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                      ${result.profit.toFixed(2)}
                     </p>
                   </div>
 
                   <div className="p-4 bg-gray-800 rounded border border-gray-700">
                     <p className="text-xs text-gray-400 mb-1">ROI</p>
-                    <p className={`text-2xl font-bold ${roi >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                      {roi.toFixed(2)}%
+                    <p className={`text-2xl font-bold ${result.roi >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                      {result.roi.toFixed(2)}%
                     </p>
                   </div>
                 </div>
@@ -134,7 +140,7 @@ export default function ROICalculator() {
                 <div className="mt-4 p-3 bg-gray-800 rounded text-xs text-gray-400 font-mono">
                   <p>ROI = (Final Value - Initial Investment) / Initial Investment × 100</p>
                   <p className="mt-2">
-                    ROI = ({finalValue} - {initialInvestment}) / {initialInvestment} × 100 = {roi.toFixed(2)}%
+                    ROI = ({result.final} - {result.initial}) / {result.initial} × 100 = {result.roi.toFixed(2)}%
                   </p>
                 </div>
               </div>
@@ -151,9 +157,14 @@ export default function ROICalculator() {
               {examples.map((example, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => {
-                    setInitialInvestment(example.initial.toString());
-                    setFinalValue(example.final.toString());
+                    const initial = example.initial.toString();
+                    const final = example.final.toString();
+                    setInitialInvestment(initial);
+                    setFinalValue(final);
+                    setResult(calculateRoi(initial, final));
+                    setError('');
                   }}
                   className="w-full text-left p-4 bg-gray-900 hover:bg-gray-800 rounded-lg border border-gray-800 hover:border-gray-700 transition-all"
                 >

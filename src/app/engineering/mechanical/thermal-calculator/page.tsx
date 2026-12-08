@@ -3,33 +3,24 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowLeft, Thermometer } from 'lucide-react';
+import { calculateThermalHeatFlow } from '@/lib/calculator-validation';
 
 export default function ThermalCalculator() {
   const [tempA, setTempA] = useState('25');
   const [tempB, setTempB] = useState('100');
   const [thermalResistance, setThermalResistance] = useState('0.5');
-  const [result, setResult] = useState<number | null>(null);
+  const [result, setResult] = useState<{ t1: number; t2: number; r: number; deltaT: number; heatFlow: number } | null>(null);
+  const [error, setError] = useState('');
 
   const calculateHeatFlow = () => {
-    const t1 = parseFloat(tempA);
-    const t2 = parseFloat(tempB);
-    const r = parseFloat(thermalResistance);
-
-    if (isNaN(t1) || isNaN(t2) || isNaN(r)) {
-      alert('Please enter valid numbers for all fields');
-      return;
+    try {
+      const computed = calculateThermalHeatFlow(tempA, tempB, thermalResistance);
+      setError('');
+      setResult(computed);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Please enter valid numbers for all fields.');
+      setResult(null);
     }
-
-    if (r <= 0) {
-      alert('Thermal resistance must be greater than 0');
-      return;
-    }
-
-    // Q = ΔT / R
-    const deltaT = Math.abs(t1 - t2);
-    const heatFlow = deltaT / r;
-
-    setResult(heatFlow);
   };
 
   const handleClear = () => {
@@ -37,6 +28,7 @@ export default function ThermalCalculator() {
     setTempB('100');
     setThermalResistance('0.5');
     setResult(null);
+    setError('');
   };
 
   const examples = [
@@ -106,13 +98,14 @@ export default function ThermalCalculator() {
               <h2 className="text-lg font-semibold text-gray-100">Inputs</h2>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="thermal-temp-a" className="block text-sm font-medium text-gray-300 mb-2">
                   Temperature 1 (°C or K)
                 </label>
                 <input
+                  id="thermal-temp-a"
                   type="number"
                   value={tempA}
-                  onChange={(e) => setTempA(e.target.value)}
+                  onChange={(e) => { setTempA(e.target.value); setResult(null); setError(''); }}
                   placeholder="Enter temperature"
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
@@ -120,13 +113,14 @@ export default function ThermalCalculator() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="thermal-temp-b" className="block text-sm font-medium text-gray-300 mb-2">
                   Temperature 2 (°C or K)
                 </label>
                 <input
+                  id="thermal-temp-b"
                   type="number"
                   value={tempB}
-                  onChange={(e) => setTempB(e.target.value)}
+                  onChange={(e) => { setTempB(e.target.value); setResult(null); setError(''); }}
                   placeholder="Enter temperature"
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
@@ -134,13 +128,14 @@ export default function ThermalCalculator() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label htmlFor="thermal-resistance" className="block text-sm font-medium text-gray-300 mb-2">
                   Thermal Resistance (°C/W or K/W)
                 </label>
                 <input
+                  id="thermal-resistance"
                   type="number"
                   value={thermalResistance}
-                  onChange={(e) => setThermalResistance(e.target.value)}
+                  onChange={(e) => { setThermalResistance(e.target.value); setResult(null); setError(''); }}
                   placeholder="Enter thermal resistance"
                   step="0.01"
                   className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -148,16 +143,24 @@ export default function ThermalCalculator() {
                 <p className="text-xs text-gray-500 mt-1">e.g., 0.5 for efficient heat transfer</p>
               </div>
 
+              {error && (
+                <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+                  {error}
+                </p>
+              )}
+
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <button
+                  type="button"
                   onClick={calculateHeatFlow}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors duration-200"
+                  className="min-h-11 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors duration-200"
                 >
                   Calculate
                 </button>
                 <button
+                  type="button"
                   onClick={handleClear}
-                  className="px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded font-medium transition-colors duration-200"
+                  className="min-h-11 px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded font-medium transition-colors duration-200"
                 >
                   Clear
                 </button>
@@ -173,14 +176,14 @@ export default function ThermalCalculator() {
                   <div className="p-4 bg-gray-800 rounded border border-gray-700">
                     <p className="text-xs text-gray-500 mb-1">Temperature Difference (ΔT)</p>
                     <p className="text-2xl font-bold text-blue-400">
-                      {Math.abs(parseFloat(tempA) - parseFloat(tempB)).toFixed(2)}°
+                      {result.deltaT.toFixed(2)}°
                     </p>
                   </div>
 
                   <div className="p-4 bg-gray-800 rounded border border-gray-700">
                     <p className="text-xs text-gray-500 mb-1">Heat Flow (Q)</p>
                     <p className="text-2xl font-bold text-green-400">
-                      {result.toFixed(2)} W
+                      {result.heatFlow.toFixed(2)} W
                     </p>
                   </div>
                 </div>
@@ -190,10 +193,10 @@ export default function ThermalCalculator() {
                   <p className="text-xs text-gray-400 mb-2">Calculation Breakdown</p>
                   <div className="font-mono text-sm space-y-1">
                     <p className="text-gray-300">
-                      ΔT = |{parseFloat(tempA).toFixed(2)} - {parseFloat(tempB).toFixed(2)}| = {Math.abs(parseFloat(tempA) - parseFloat(tempB)).toFixed(2)}°
+                      ΔT = |{result.t1.toFixed(2)} - {result.t2.toFixed(2)}| = {result.deltaT.toFixed(2)}°
                     </p>
                     <p className="text-gray-300">
-                      Q = {Math.abs(parseFloat(tempA) - parseFloat(tempB)).toFixed(2)} / {parseFloat(thermalResistance).toFixed(2)} = <span className="text-green-400">{result.toFixed(2)} W</span>
+                      Q = {result.deltaT.toFixed(2)} / {result.r.toFixed(2)} = <span className="text-green-400">{result.heatFlow.toFixed(2)} W</span>
                     </p>
                   </div>
                 </div>
@@ -202,9 +205,9 @@ export default function ThermalCalculator() {
                 <div className="p-4 bg-gray-800 rounded border border-gray-700">
                   <p className="text-xs text-gray-400 mb-2">Interpretation</p>
                   <p className="text-sm text-gray-300">
-                    {result < 10
+                    {result.heatFlow < 10
                       ? '💧 Low heat flow - Good insulation or small temperature difference'
-                      : result < 100
+                      : result.heatFlow < 100
                       ? '🔥 Moderate heat flow - Typical thermal application'
                       : '🌡️ High heat flow - Requires efficient cooling or low thermal resistance'}
                   </p>
@@ -231,11 +234,16 @@ export default function ThermalCalculator() {
               {examples.map((example, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => {
-                    setTempA(example.t1.toString());
-                    setTempB(example.t2.toString());
-                    setThermalResistance(example.r.toString());
-                    setResult(example.q);
+                    const t1 = example.t1.toString();
+                    const t2 = example.t2.toString();
+                    const r = example.r.toString();
+                    setTempA(t1);
+                    setTempB(t2);
+                    setThermalResistance(r);
+                    setResult(calculateThermalHeatFlow(t1, t2, r));
+                    setError('');
                   }}
                   className="w-full text-left p-4 bg-gray-900 hover:bg-gray-800 rounded-lg border border-gray-800 hover:border-gray-700 transition-all"
                 >
