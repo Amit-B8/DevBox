@@ -23,10 +23,9 @@ assert.equal(score(tool, '!!!'), 0);
 assert.equal(normalizeSearch('  PDF  /  Images '), 'pdf images');
 const other = { ...tool, id: 'a', name: 'Another PDF tool' };
 const ordered = [tool, other];
-assert.deepEqual(sortTools(ordered, '', true).map((item) => item.name), ['Another PDF tool', 'JPG to PDF']);
 assert.deepEqual(ordered, [tool, other]);
-assert.deepEqual(sortTools([other, tool], 'JPG to PDF', false), [tool, other]);
-assert.deepEqual(sortTools(ordered, '', false), ordered);
+assert.deepEqual(sortTools([other, tool], 'JPG to PDF'), [tool, other]);
+assert.deepEqual(sortTools(ordered, ''), ordered);
 console.log('Experience checks passed: search words, punctuation, ranking and invalid queries.');
 
 const { calculateBitwise: calculate } = load('../src/lib/bitwise.ts');
