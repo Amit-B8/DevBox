@@ -364,8 +364,12 @@ export default function Home() {
           </div>
         </section>
 
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold tracking-tight text-gray-100">Browse tools</h2>
+          {!searchQuery.trim() && !favoritesOnly && <RecentTools />}
+        </div>
+
         {/* Favorites Pinned Section */}
-        {!searchQuery.trim() && !favoritesOnly && <RecentTools />}
         {favoriteTools.length > 0 && (
           <section
             id="favorites"
