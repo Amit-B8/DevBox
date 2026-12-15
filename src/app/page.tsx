@@ -113,6 +113,14 @@ export default function Home() {
   const [favoriteNotice, setFavoriteNotice] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => setShowBackToTop(window.scrollY > 400);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Global Keyboard shortcut listener (Ctrl+K / Cmd+K / '/')
   useEffect(() => {
@@ -524,6 +532,18 @@ export default function Home() {
           )
         )}
       </div>
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({
+            top: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          })}
+          className="fixed bottom-5 right-5 z-40 min-h-11 rounded-full border border-gray-700 bg-gray-900/95 px-4 py-2 text-sm text-gray-300 shadow-lg transition-colors hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
+        >
+          Back to top
+        </button>
+      )}
     </main>
   );
 }
