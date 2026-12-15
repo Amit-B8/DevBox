@@ -139,6 +139,16 @@ export default function VisualAcuityConverter() {
             </div>
           )}
 
+          <section aria-labelledby="acuity-formula-title" className="space-y-3 text-sm text-gray-400 leading-relaxed">
+            <h2 id="acuity-formula-title" className="text-lg font-semibold text-gray-100">How visual acuity is converted</h2>
+            <p>Decimal acuity is the Snellen numerator divided by its denominator, so 20/40 equals 0.5. The formula below converts decimal acuity to LogMAR; 20/40 is approximately 0.30 LogMAR.</p>
+            <p className="rounded-lg border border-gray-800 bg-gray-900 p-4 font-mono text-gray-200">LogMAR = −log<sub>10</sub>(Decimal Acuity)</p>
+          </section>
+
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-100 leading-relaxed">
+            For educational and reference purposes only. These tools are not a substitute for professional medical judgment, diagnosis, or treatment.
+          </div>
+
           {/* Reference Table */}
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-gray-100">Reference Chart</h2>

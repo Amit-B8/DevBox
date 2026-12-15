@@ -120,6 +120,13 @@ export default function IVDripRateCalculator() {
             </p>
           )}
 
+          <section aria-labelledby="iv-formula-title" className="space-y-3 text-sm text-gray-400 leading-relaxed">
+            <h2 id="iv-formula-title" className="text-lg font-semibold text-gray-100">How drip rate is calculated</h2>
+            <p>The calculator estimates the gravity infusion rate from the volume, tubing drop factor, and duration, converting hours to minutes.</p>
+            <p className="rounded-lg border border-gray-800 bg-gray-900 p-4 font-mono text-gray-200">Drops/min = (Volume (mL) × Drop Factor (gtt/mL)) / Time (min)</p>
+            <p>Macrodrip sets commonly use 10, 15, or 20 gtt/mL, while microdrip sets use 60 gtt/mL. Always check the drop factor printed on your tubing package.</p>
+          </section>
+
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-100 leading-relaxed">
             This estimate is intended for basic educational or workflow support. Clinical infusion decisions should be verified by licensed clinical staff and the institution’s protocols.
           </div>
