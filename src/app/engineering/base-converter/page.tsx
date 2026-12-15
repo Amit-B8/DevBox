@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import CopyButton from '@/components/CopyButton';
 
 const defaultValues = {
   dec: '',
@@ -118,6 +119,7 @@ export default function BaseConverter() {
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. 255"
             />
+            <div className="mt-2"><CopyButton text={values.dec} label="Copy decimal" /></div>
           </div>
 
           {/* Hexadecimal Input */}
@@ -133,6 +135,7 @@ export default function BaseConverter() {
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. FF"
             />
+            <div className="mt-2"><CopyButton text={values.hex} label="Copy hexadecimal" /></div>
           </div>
 
           {/* Binary Input */}
@@ -148,6 +151,7 @@ export default function BaseConverter() {
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. 11111111"
             />
+            <div className="mt-2"><CopyButton text={values.bin} label="Copy binary" /></div>
           </div>
 
           {/* Octal Input */}
@@ -163,6 +167,7 @@ export default function BaseConverter() {
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. 377"
             />
+            <div className="mt-2"><CopyButton text={values.oct} label="Copy octal" /></div>
           </div>
 
         </div>
