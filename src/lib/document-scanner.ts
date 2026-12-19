@@ -13,7 +13,8 @@ export function scanGeometry(width: number, height: number, edits: ScanEdits, ma
   if (![width, height, maxEdge].every((value) => Number.isSafeInteger(value) && value > 0) || maxEdge > SCAN_MAX_EDGE) {
     throw new Error('Invalid scan dimensions.');
   }
-  if (![edits.top, edits.right, edits.bottom, edits.left].every((value) => Number.isFinite(value) && value >= 0 && value <= 45) ||
+  if (![edits.top, edits.right, edits.bottom, edits.left].every((value) => Number.isFinite(value) && value >= 0 && value <= 90) ||
+      edits.left + edits.right > 90 || edits.top + edits.bottom > 90 ||
       ![0, 90, 180, 270].includes(edits.rotation) || !['original', 'grayscale', 'document'].includes(edits.filter)) {
     throw new Error('Invalid crop or rotation.');
   }

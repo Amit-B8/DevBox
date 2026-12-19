@@ -31,6 +31,7 @@ const pdf = loadTs('src/lib/pdf-files.ts');
 const images = loadTs('src/lib/browser-images.ts');
 const scanner = loadTs('src/lib/document-scanner.ts');
 const sharing = loadTs('src/lib/scan-sharing.ts');
+const crop = loadTs('src/lib/scan-crop.ts');
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('scan sharing checks actual file capability and normalizes PDF filenames', () => {
@@ -53,10 +54,30 @@ test('scanner crops and rotates without upscaling and rejects invalid edits', ()
   assert.equal(scanner.scanGeometry(1000, 500, { ...edits, rotation: 90 }).width, 400);
   assert.equal(scanner.scanGeometry(1000, 500, { ...edits, rotation: 270 }).height, 700);
   assert.equal(scanner.scanGeometry(2000, 1000, scanner.defaultScanEdits, 800).width, 800);
-  for (const invalid of [{ left: -1 }, { top: NaN }, { right: 50 }, { rotation: 45 }, { filter: 'bad' }]) {
+  for (const invalid of [{ left: -1 }, { top: NaN }, { right: 95 }, { left: 80, right: 20 }, { rotation: 45 }, { filter: 'bad' }]) {
     assert.throws(() => scanner.scanGeometry(1000, 500, { ...edits, ...invalid }));
   }
   assert.throws(() => scanner.scanGeometry(0, 500, edits));
+});
+
+test('crop corner resizing stays within the photo and preserves a minimum selection', () => {
+  const edges = { top: 10, right: 20, bottom: 20, left: 10 };
+  assert.deepEqual(crop.resizeScanCrop(edges, 'top-left', 15, 5), { top: 15, right: 20, bottom: 20, left: 25 });
+  assert.deepEqual(crop.resizeScanCrop(edges, 'bottom-right', 10, 5), { top: 10, right: 10, bottom: 15, left: 10 });
+  assert.deepEqual(crop.resizeScanCrop(edges, 'top-left', -100, -100), { top: 0, right: 20, bottom: 20, left: 0 });
+  const smallest = crop.resizeScanCrop(edges, 'top-left', 1000, 1000);
+  assert.equal(smallest.left + smallest.right, 90);
+  assert.equal(smallest.top + smallest.bottom, 90);
+  assert.deepEqual(crop.resizeScanCrop(edges, 'bottom-right', NaN, 0), edges);
+  assert.doesNotThrow(() => scanner.scanGeometry(1000, 500, { ...scanner.defaultScanEdits, ...smallest }));
+});
+
+test('crop margins round-trip between source and rotated photo coordinates', () => {
+  const edges = { top: 5, right: 15, bottom: 25, left: 35 };
+  assert.deepEqual(crop.rotateScanCrop(edges, 90), { top: 35, right: 5, bottom: 15, left: 25 });
+  for (const rotation of [0, 90, 180, 270]) {
+    assert.deepEqual(crop.rotateScanCrop(crop.rotateScanCrop(edges, rotation), (360 - rotation) % 360), edges);
+  }
 });
 
 test('scanner filters preserve alpha and keep original colors untouched', () => {

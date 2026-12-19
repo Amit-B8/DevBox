@@ -56,8 +56,11 @@ test('scanner uploads, previews edits, exports ordered pages, invalidates downlo
   await page.getByRole('button', { name: 'Edit page 1', exact: true }).click();
   const editor = page.getByRole('region', { name: 'Edit page 1' });
   await expect(editor.getByText('Preview updated.')).toBeVisible();
-  await editor.getByRole('slider', { name: 'left crop' }).fill('10');
+  const corner = editor.getByRole('button', { name: 'top left crop corner' });
+  await corner.focus();
+  for (let step = 0; step < 10; step++) await page.keyboard.press('ArrowRight');
   await editor.getByRole('button', { name: 'Rotate right' }).click();
+  await editor.getByText('More options', { exact: true }).click();
   await editor.getByLabel('Page filter').selectOption('grayscale');
   await expect(editor.getByText('Preview updated.')).toBeVisible();
   await expect.poll(async () => editor.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
@@ -98,7 +101,7 @@ test('scanner rejects invalid uploads and preserves pages when edits are cancell
   await page.getByRole('button', { name: 'Rotate right' }).click();
   await page.getByRole('button', { name: 'Cancel edits' }).click();
   await page.getByRole('button', { name: 'Edit page 1', exact: true }).click();
-  await expect(page.getByText('0°', { exact: true })).toBeVisible();
+  await expect.poll(() => page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height])).toEqual([400, 600]);
 });
 
 test('camera is opt-in, requests no audio, captures a page, and stops the stream', async ({ page }) => {
@@ -159,7 +162,7 @@ test('scanner fits a phone viewport and supports touch-sized editing controls', 
   await page.getByRole('button', { name: 'Edit page 1', exact: true }).click();
   await expect(page.getByText('Preview updated.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  const crop = await page.getByRole('slider', { name: 'top crop' }).boundingBox();
+  const crop = await page.getByRole('button', { name: 'top left crop corner' }).boundingBox();
   expect(crop!.height).toBeGreaterThanOrEqual(44);
   const save = await page.getByRole('button', { name: 'Save page' }).boundingBox();
   expect(save!.height).toBeGreaterThanOrEqual(44);
@@ -355,3 +358,56 @@ for (const width of [320, 390, 430]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+test('dragged crop corners match the rotated PDF and stay inside the photo', async ({ page }) => {
+  await page.goto('/research/document-scanner/');
+  await page.locator('input[type=file]').setInputFiles(await photo(page));
+  await page.getByRole('button', { name: 'Edit page 1', exact: true }).click();
+  await expect(page.getByText('Preview updated.')).toBeVisible();
+  const image = (await page.locator('canvas').boundingBox())!;
+  const corner = (await page.getByRole('button', { name: 'top left crop corner' }).boundingBox())!;
+  const x = corner.x + corner.width / 2, y = corner.y + corner.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  await page.mouse.move(x + image.width * 0.25, y + image.height * 0.2, { steps: 8 }); await page.mouse.up();
+  await expect(page.getByText('Selected area: 75% width by 80% height.')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await expect(page.getByText('Preview updated.')).toBeVisible();
+  await expect(page.getByText('Selected area: 80% width by 75% height.')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Save page' }).click();
+  await page.getByText('PDF options', { exact: true }).click();
+  await page.getByLabel('PDF page size').selectOption('image');
+  await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+  await expect(page.getByRole('link', { name: 'Download PDF', exact: true })).toBeVisible();
+  const pdfPage = (await downloadedPdf(page)).pdf.getPages()[0];
+  expect(Math.abs(pdfPage.getWidth() - 360)).toBeLessThanOrEqual(2);
+  expect(Math.abs(pdfPage.getHeight() - 225)).toBeLessThanOrEqual(2);
+});
+
+test.describe('touch crop controls', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+  test('touch dragging crops a photo without scrolling the page', async ({ page }) => {
+    await page.goto('/research/document-scanner/');
+    await page.locator('input[type=file]').setInputFiles(await photo(page));
+    await page.getByRole('button', { name: 'Edit page 1', exact: true }).click();
+    await expect(page.getByText('Preview updated.')).toBeVisible();
+    const handle = page.getByRole('button', { name: 'top left crop corner' });
+    await handle.scrollIntoViewIfNeeded();
+    const bounds = (await handle.boundingBox())!;
+    const before = await page.evaluate(() => window.scrollY);
+    const session = await page.context().newCDPSession(page);
+    const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 20, y: y + 25 }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await expect(page.getByText('Selected area: 100% width by 100% height.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Save page' }).click();
+    await page.getByText('PDF options', { exact: true }).click();
+    await page.getByLabel('PDF page size').selectOption('image');
+    await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+    await expect(page.getByRole('link', { name: 'Download PDF', exact: true })).toBeVisible();
+    const result = (await downloadedPdf(page)).pdf.getPages()[0];
+    expect(result.getWidth()).toBeLessThan(300); expect(result.getHeight()).toBeLessThan(450);
+  });
+});
