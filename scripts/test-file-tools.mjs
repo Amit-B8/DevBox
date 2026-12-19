@@ -30,7 +30,22 @@ const helpers = loadTs('src/lib/file-tools.ts');
 const pdf = loadTs('src/lib/pdf-files.ts');
 const images = loadTs('src/lib/browser-images.ts');
 const scanner = loadTs('src/lib/document-scanner.ts');
+const sharing = loadTs('src/lib/scan-sharing.ts');
 const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test('scan sharing checks actual file capability and normalizes PDF filenames', () => {
+  const file = new File(['%PDF-1.7'], 'notes.pdf', { type: 'application/pdf' });
+  assert.equal(sharing.scanFilename(''), 'devbox-scan.pdf');
+  assert.equal(sharing.scanFilename(' Class notes.PDF '), 'Class notes.pdf');
+  assert.equal(sharing.scanFilename('../notes'), '---notes.pdf');
+  assert.equal(sharing.canShareScan(file, {}), false);
+  assert.equal(sharing.canShareScan(file, { share() {} }), false);
+  assert.equal(sharing.canShareScan(file, { share() {}, canShare: () => false }), false);
+  assert.equal(sharing.canShareScan(file, { share() {}, canShare() { throw new Error('Blocked'); } }), false);
+  assert.equal(sharing.canShareScan(file, { share() {}, canShare(data) { assert.deepEqual(data.files, [file]); return true; } }), true);
+  assert.equal(sharing.isShareCancelled(new DOMException('Canceled', 'AbortError')), true);
+  assert.equal(sharing.isShareCancelled(new Error('Other error')), false);
+});
 
 test('scanner crops and rotates without upscaling and rejects invalid edits', () => {
   const edits = { ...scanner.defaultScanEdits, left: 10, right: 20, top: 5, bottom: 15 };
