@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { button, primaryButton } from './styles';
 import { SCAN_MAX_EDGE } from '@/lib/document-scanner';
+import { Camera, SwitchCamera, X } from 'lucide-react';
 
 export default function ScanCamera({ disabled, onCapture }: { disabled: boolean; onCapture: (blob: Blob) => Promise<void> }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -117,21 +118,29 @@ export default function ScanCamera({ disabled, onCapture }: { disabled: boolean;
     } finally { canvas.width = canvas.height = 0; }
   }
 
-  return <div className="mb-5">
-    <p className="mb-3 text-sm text-gray-400">Camera access is optional and starts only when you tap Open camera. Video only; no microphone, recording, or uploads.</p>
-    {!open && <button type="button" disabled={disabled} className={primaryButton} onClick={() => void start()}>Open camera</button>}
-    {open && <div className="space-y-3 rounded-xl border border-gray-700 bg-gray-950 p-3">
-      <p role="status" className="text-sm text-emerald-300">{pending ? 'Waiting for camera permission… You can cancel below.' : 'Camera is on. Fit one page in the frame, then take a photo.'}</p>
-      <video ref={video} autoPlay muted playsInline aria-label="Live document camera" onLoadedData={() => setReady(!!stream.current && video.current?.srcObject === stream.current)}
-        className="max-h-[55vh] w-full rounded-lg bg-black object-contain" />
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className={primaryButton} disabled={!ready || disabled} onClick={() => void capture()}>Take photo</button>
-        <button type="button" className={button} disabled={pending || disabled} onClick={() => {
+  return <div>
+    {!open && <button type="button" disabled={disabled} className={`${primaryButton} w-full gap-2`} onClick={() => void start()}><Camera className="h-5 w-5" aria-hidden="true" />Open camera</button>}
+    {open && <div className="overflow-hidden rounded-2xl border border-gray-700 bg-black">
+      <div className="flex items-center justify-between gap-3 px-3 py-2">
+        <p role="status" className="text-sm text-gray-200">{pending ? 'Allow camera access to start.' : 'Fit the page in the frame.'}</p>
+        <button type="button" className={`${button} shrink-0 !px-3`} aria-label="Close camera" onClick={close}><X className="h-5 w-5" aria-hidden="true" /></button>
+      </div>
+      <div className="relative flex h-[min(48svh,460px)] min-h-44 items-center justify-center">
+        <video ref={video} autoPlay muted playsInline aria-label="Live document camera" onLoadedData={() => setReady(!!stream.current && video.current?.srcObject === stream.current)}
+          className="h-full w-full object-contain" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] inset-y-[8%] rounded-lg border border-dashed border-white/40" />
+      </div>
+      <div className="grid grid-cols-3 items-center gap-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <button type="button" className={`${button} mx-auto !px-3`} aria-label="Switch camera" disabled={pending || disabled} onClick={() => {
           const next = facing === 'environment' ? 'user' : 'environment';
           setFacing(next);
           void start(next);
-        }}>Switch camera</button>
-        <button type="button" className={button} onClick={close}>Close camera</button>
+        }}><SwitchCamera className="h-5 w-5" aria-hidden="true" /></button>
+        <button type="button" aria-label="Take photo" disabled={!ready || disabled} onClick={() => void capture()}
+          className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-transparent p-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400 disabled:opacity-40">
+          <span aria-hidden="true" className="h-full w-full rounded-full bg-white transition-colors hover:bg-gray-300" />
+        </button>
+        <span className="text-center text-xs text-gray-400">Take photo</span>
       </div>
     </div>}
     {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
