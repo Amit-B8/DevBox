@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 
 // Build a real image in the browser instead of committing generated fixtures.
 async function photo(page: Page, width = 400, height = 600) {
@@ -67,6 +67,7 @@ test('scanner uploads, previews edits, exports ordered pages, invalidates downlo
   await editor.getByRole('button', { name: 'Save page' }).click();
   await expect(editor).toHaveCount(0);
   await page.getByRole('button', { name: 'Move page 2 up' }).click();
+  await page.getByText('PDF options', { exact: true }).click();
   await page.getByLabel('PDF page size').selectOption('image');
   await page.getByLabel('File name').fill('class-notes');
   await page.getByRole('button', { name: 'Create scanned PDF' }).click();
@@ -163,3 +164,194 @@ test('scanner fits a phone viewport and supports touch-sized editing controls', 
   const save = await page.getByRole('button', { name: 'Save page' }).boundingBox();
   expect(save!.height).toBeGreaterThanOrEqual(44);
 });
+
+async function generatePdf(page: Page) {
+  await page.locator('input[type=file]').setInputFiles(await photo(page));
+  await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+  await expect(page.getByRole('link', { name: 'Download PDF', exact: true })).toBeVisible();
+}
+
+async function downloadedPdf(page: Page) {
+  const event = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download PDF', exact: true }).click();
+  const download = await event;
+  return { download, pdf: await PDFDocument.load(await fs.readFile((await download.path())!)) };
+}
+
+async function mockSharing(page: Page, mode: 'ok' | 'cancel' | 'error' | 'unsupported' | 'missing' | 'throws') {
+  await page.addInitScript((mode) => {
+    const state = { mode, calls: 0, name: '', type: '', bytes: [] as number[], active: false };
+    Object.defineProperty(window, '__scanShare', { value: state });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: mode === 'missing' ? undefined : (data: ShareData) => {
+      if (state.mode === 'throws') throw new DOMException('Blocked', 'NotAllowedError');
+      return state.mode !== 'unsupported' && !!data.files && data.files.length === 1 && data.files[0] instanceof File && data.files[0].type === 'application/pdf';
+    } });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: mode === 'missing' ? undefined : async (data: ShareData) => {
+      state.calls++;
+      state.active = navigator.userActivation.isActive;
+      const file = data.files![0];
+      state.name = file.name; state.type = file.type;
+      state.bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
+      if (state.mode === 'cancel') throw new DOMException('Canceled', 'AbortError');
+      if (state.mode === 'error') throw new DOMException('Unavailable', 'NotAllowedError');
+    } });
+  }, mode);
+}
+
+test('camera adds successive pages through Add another page without losing the document', async ({ page }) => {
+  await mockCamera(page);
+  await page.goto('/research/document-scanner/');
+  for (let index = 1; index <= 2; index++) {
+    if (index > 1) await page.getByRole('button', { name: 'Add another page', exact: true }).click();
+    await page.getByRole('button', { name: 'Open camera', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Take photo', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: 'Take photo', exact: true }).click();
+    await expect(page.getByRole('heading', { name: `Pages (${index} / 20)` })).toBeVisible();
+  }
+  expect((await cameraState(page)).requests).toBe(2);
+  expect((await cameraState(page)).stops).toBe(2);
+  await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+  await expect(page.getByRole('link', { name: 'Download PDF', exact: true })).toBeVisible();
+  const { pdf, download } = await downloadedPdf(page);
+  expect(pdf.getPageCount()).toBe(2);
+  expect(download.suggestedFilename()).toBe('devbox-scan.pdf');
+  expect(pdf.getPages().every((item) => item.getHeight() > item.getWidth())).toBe(true);
+});
+
+test('gallery retakes replace one page and failed or cancelled replacements keep originals', async ({ page }) => {
+  await page.goto('/research/document-scanner/');
+  const original = await photo(page);
+  const gallery = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose photos', exact: true }).click();
+  await (await gallery).setFiles([original, { ...original, name: 'second.png' }]);
+  await page.getByRole('button', { name: 'Retake page 1', exact: true }).click();
+  await page.locator('input[type=file]').setInputFiles({ name: 'bad.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('bad') });
+  await expect(page.getByRole('alert').filter({ hasText: 'Unsupported image' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pages (2 / 20)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to pages' }).click();
+  await page.getByRole('button', { name: 'Retake page 1', exact: true }).click();
+  await page.locator('input[type=file]').setInputFiles(await photo(page, 800, 400));
+  await expect(page.getByText('Page replaced. Your other pages are unchanged.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pages (2 / 20)' })).toBeVisible();
+  await page.getByText('PDF options', { exact: true }).click();
+  await page.getByLabel('PDF page size').selectOption('image');
+  await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+  await expect(page.getByRole('link', { name: 'Download PDF', exact: true })).toBeVisible();
+  const { pdf } = await downloadedPdf(page);
+  expect(pdf.getPages().map((item) => [item.getWidth(), item.getHeight()])).toEqual([[600, 300], [300, 450]]);
+});
+
+test('desktop dragging moves pages without swapping intervening order in the PDF', async ({ page }) => {
+  await page.goto('/research/document-scanner/');
+  await page.locator('input[type=file]').setInputFiles([await photo(page), await photo(page, 800, 400), await photo(page, 100, 200)]);
+  await expect(page.getByRole('heading', { name: 'Pages (3 / 20)' })).toBeVisible();
+  const list = page.getByRole('list', { name: 'Scanned pages in PDF order' });
+  await list.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const source = (await page.getByRole('button', { name: 'Drag page 1 to reorder' }).boundingBox())!;
+  const target = (await list.locator('li').nth(2).boundingBox())!;
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+  await page.mouse.move(target.x + target.width / 2 + 2, target.y + target.height / 2 + 2);
+  await page.mouse.up();
+  await expect.poll(() => list.locator('li').evaluateAll((items) => items.map((item) => item.getAttribute('data-scan-id')))).toEqual(['2', '3', '1']);
+  await page.getByText('PDF options', { exact: true }).click();
+  await page.getByLabel('PDF page size').selectOption('image');
+  await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+  await expect(page.getByRole('link', { name: 'Download PDF', exact: true })).toBeVisible();
+  expect((await downloadedPdf(page)).pdf.getPages().map((item) => item.getWidth())).toEqual([600, 75, 300]);
+});
+
+test('Share PDF passes a real ordered PDF file within the click gesture and allows sharing again', async ({ page }) => {
+  await mockSharing(page, 'ok');
+  await page.goto('/research/document-scanner/');
+  await page.locator('input[type=file]').setInputFiles([await photo(page), await photo(page, 800, 400)]);
+  await page.getByRole('button', { name: 'Move page 2 up' }).click();
+  await page.getByText('PDF options', { exact: true }).click();
+  await page.getByLabel('PDF page size').selectOption('image');
+  await page.getByLabel('File name').fill('mail-notes.pdf');
+  await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+  await expect(page.getByText('To email this PDF, tap Share PDF and choose Mail or Gmail.')).toBeVisible();
+  await page.getByRole('button', { name: 'Share PDF', exact: true }).click();
+  await expect(page.getByText('Share sheet closed. Your PDF is still available below.')).toBeVisible();
+  const data = await page.evaluate(() => (window as unknown as { __scanShare: { name: string; type: string; bytes: number[]; calls: number; active: boolean } }).__scanShare);
+  expect(data.name).toBe('mail-notes.pdf'); expect(data.type).toBe('application/pdf'); expect(data.active).toBe(true);
+  const pdf = await PDFDocument.load(new Uint8Array(data.bytes));
+  expect(pdf.getPages().map((item) => item.getWidth())).toEqual([600, 300]);
+  const imageWidths = pdf.getPages().map((item) => {
+    const images = item.node.Resources()!.lookup(PDFName.of('XObject'), PDFDict);
+    const image = images.lookup(images.keys()[0]);
+    if (!(image instanceof PDFRawStream)) throw new Error('Expected an embedded page image.');
+    expect(image.dict.get(PDFName.of('Subtype'))!.toString()).toBe('/Image');
+    expect(Array.from(image.getContents().slice(0, 3))).toEqual([255, 216, 255]);
+    return Number(image.dict.get(PDFName.of('Width'))!.toString());
+  });
+  expect(imageWidths).toEqual([800, 400]);
+  await page.getByRole('button', { name: 'Share PDF', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __scanShare: { calls: number } }).__scanShare.calls)).toBe(2);
+  await expect(page.getByRole('heading', { name: 'Pages (2 / 20)' })).toBeVisible();
+});
+
+test('cancelled sharing keeps the PDF and real sharing failures give a download fallback', async ({ page }) => {
+  await mockSharing(page, 'cancel');
+  await page.goto('/research/document-scanner/'); await generatePdf(page);
+  await page.getByRole('button', { name: 'Share PDF', exact: true }).click();
+  await expect(page.getByText('Sharing canceled. Your PDF is still ready.')).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { __scanShare: { mode: string } }).__scanShare.mode = 'error'; });
+  await page.getByRole('button', { name: 'Share PDF', exact: true }).click();
+  await expect(page.getByText('Could not open file sharing. Try again, or download the PDF and attach it manually.')).toBeVisible();
+  const { pdf } = await downloadedPdf(page);
+  expect(pdf.getPageCount()).toBe(1);
+  await expect(page).toHaveURL(/\/research\/document-scanner\/$/);
+  await expect(page.getByText(/Download requested\. Check your browser downloads/)).toBeVisible();
+});
+
+for (const mode of ['unsupported', 'missing', 'throws'] as const) {
+  test(`file sharing fallback handles ${mode} browser capability`, async ({ page }) => {
+    await mockSharing(page, mode);
+    await page.goto('/research/document-scanner/'); await generatePdf(page);
+    await expect(page.getByText(/File sharing is unavailable in this browser/)).toBeVisible();
+    await page.getByRole('button', { name: 'Share PDF', exact: true }).click();
+    await expect(page.getByText('File sharing is unavailable here. Download the PDF, then attach it in your email app.')).toBeVisible();
+    expect((await downloadedPdf(page)).pdf.getPageCount()).toBe(1);
+  });
+}
+
+test('keyboard navigation can import, preview, cancel, move, and remove pages', async ({ page }) => {
+  await page.goto('/research/document-scanner/');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose photos', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await (await chooser).setFiles([await photo(page), await photo(page)]);
+  await expect(page.getByRole('button', { name: 'Add another page', exact: true })).toBeFocused();
+  const edit = page.getByRole('button', { name: 'Edit page 1', exact: true });
+  await edit.focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Edit page 1', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Cancel edits' }).focus(); await page.keyboard.press('Enter');
+  await expect(edit).toBeFocused();
+  await page.getByRole('button', { name: 'Move page 2 up' }).focus(); await page.keyboard.press('Enter');
+  await expect(page.getByText('Page 2 moved to position 1.')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove page 1' }).focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Pages (1 / 20)' })).toBeVisible();
+});
+
+for (const width of [320, 390, 430]) {
+  test(`camera, thumbnail review, and delivery fit a ${width}px phone`, async ({ page }) => {
+    await mockCamera(page); await mockSharing(page, 'unsupported');
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto('/research/document-scanner/');
+    await page.getByRole('button', { name: 'Open camera', exact: true }).click();
+    const shutter = page.getByRole('button', { name: 'Take photo', exact: true });
+    await expect(shutter).toBeEnabled();
+    await expect(shutter).toBeInViewport({ ratio: 1 });
+    expect((await shutter.boundingBox())!.width).toBeGreaterThanOrEqual(72);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await shutter.click();
+    await expect(page.getByRole('heading', { name: 'Pages (1 / 20)' })).toBeVisible();
+    await page.getByRole('button', { name: 'Create scanned PDF' }).click();
+    await expect(page.getByRole('button', { name: 'Share PDF', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your PDF is ready', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Share PDF', exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
