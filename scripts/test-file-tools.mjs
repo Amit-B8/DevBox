@@ -29,7 +29,35 @@ function loadTs(filename) {
 const helpers = loadTs('src/lib/file-tools.ts');
 const pdf = loadTs('src/lib/pdf-files.ts');
 const images = loadTs('src/lib/browser-images.ts');
+const scanner = loadTs('src/lib/document-scanner.ts');
 const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test('scanner crops and rotates without upscaling and rejects invalid edits', () => {
+  const edits = { ...scanner.defaultScanEdits, left: 10, right: 20, top: 5, bottom: 15 };
+  assert.deepEqual(scanner.scanGeometry(1000, 500, edits), { x: 100, y: 25, cropWidth: 700, cropHeight: 400, width: 700, height: 400 });
+  assert.equal(scanner.scanGeometry(1000, 500, { ...edits, rotation: 90 }).width, 400);
+  assert.equal(scanner.scanGeometry(1000, 500, { ...edits, rotation: 270 }).height, 700);
+  assert.equal(scanner.scanGeometry(2000, 1000, scanner.defaultScanEdits, 800).width, 800);
+  for (const invalid of [{ left: -1 }, { top: NaN }, { right: 50 }, { rotation: 45 }, { filter: 'bad' }]) {
+    assert.throws(() => scanner.scanGeometry(1000, 500, { ...edits, ...invalid }));
+  }
+  assert.throws(() => scanner.scanGeometry(0, 500, edits));
+});
+
+test('scanner filters preserve alpha and keep original colors untouched', () => {
+  const pixels = new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 0, 128, 255, 255, 255, 255]);
+  const original = pixels.slice();
+  scanner.filterScanPixels(pixels, 'original');
+  assert.deepEqual(pixels, original);
+  scanner.filterScanPixels(pixels, 'grayscale');
+  assert.equal(pixels[0], 76);
+  assert.equal(pixels[0], pixels[1]);
+  assert.equal(pixels[7], 128);
+  scanner.filterScanPixels(pixels, 'document');
+  assert.equal(pixels[4], 0);
+  assert.equal(pixels[8], 255);
+  assert.equal(pixels[7], 128);
+});
 
 test('page ranges: whitespace, single pages, overlapping ranges, and explicit order', () => {
   for (const [input, expected] of [
