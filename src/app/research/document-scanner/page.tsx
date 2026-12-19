@@ -1,4 +1,5 @@
-import FileToolPage from '@/components/file-tools/FileToolPage';
+import Link from 'next/link';
+import RelatedTools from '@/components/file-tools/RelatedTools';
 import DocumentScanner from '@/components/file-tools/DocumentScanner';
 import { createPageMetadata } from '@/lib/site';
 
@@ -9,21 +10,29 @@ export const metadata = createPageMetadata({
 });
 
 export default function DocumentScannerPage() {
-  return <FileToolPage title="Document Scanner" category="research"
-    intro="Turn photos of notes, receipts, and forms into a PDF. Use your phone camera, a webcam, or existing photos."
-    explanation="Capture one page at a time, crop away the background, and arrange your pages into one document. Review the preview before saving: document contrast can improve readability, but it cannot recover blurred or missing text."
-    steps={[
-      'Tap Open camera and allow camera access, or choose existing document photos. Capture in good light with the page as flat as possible.',
-      'Edit each page to trim edges, rotate it, or choose grayscale or document contrast. Save the edits and arrange pages with Move up and Move down.',
-      'Choose a page size and file name, then create and download the PDF before leaving the page.',
-    ]}
-    notes="Manual cropping only: automatic edge detection, perspective correction, OCR, and searchable text are not included. Supports JPEG, PNG, and WebP; convert HEIC photos to JPG first. Up to 20 pages, 20 MB and 24 megapixels per input photo, 60 MB per upload batch, and 40 MB of prepared photos. Photos are resized to a maximum 2,000-pixel edge and re-encoded as JPEG; original metadata and transparency are not preserved."
-    faqs={[
-      { question: 'Does the camera work on a computer?', answer: 'Yes, if your browser supports camera access and a webcam is available. The rear camera is preferred on phones, and Switch camera requests the other direction when supported. Uploading photos works without a camera.' },
-      { question: 'When does DevBox access my camera?', answer: 'Only after you tap Open camera and your browser grants permission. No microphone access is requested. The camera stops after capturing, when closed, when the tab is hidden, or when you leave the tool. Camera permissions can be changed in your browser settings.' },
-      { question: 'Why does the camera not open on my phone?', answer: 'Live camera access needs HTTPS and browser permission. Desktop localhost works for development; a plain HTTP address on your Wi-Fi network usually does not. Use an HTTPS preview for phone testing, or upload photos instead.' },
-      { question: 'Are my scans saved anywhere?', answer: 'Photos, edits, and the PDF stay in this browser tab and are not uploaded or saved in browser storage. Download your PDF before refreshing or leaving. Clearing pages releases the working images; it does not delete a PDF you already downloaded.' },
-    ]} related={['jpg-to-pdf', 'pdf-combiner', 'pdf-splitter', 'image-compressor']}>
-    <DocumentScanner />
-  </FileToolPage>;
+  return <main className="min-h-screen bg-gray-950 px-4 py-6 text-white sm:px-6">
+    <div className="mx-auto max-w-3xl">
+      <Link href="/research" className="mb-3 inline-block min-h-11 py-3 text-sm text-blue-400 hover:text-blue-300">&larr; Research &amp; Academic Tools</Link>
+      <header className="mb-4">
+        <h1 className="text-3xl font-bold tracking-tight">Document Scanner</h1>
+        <p className="mt-2 text-sm text-gray-400">Scan a few pages. Make one PDF. Save it or send it.</p>
+        <p className="mt-2 text-xs text-emerald-400">Local processing · No uploads or account</p>
+      </header>
+      <DocumentScanner />
+      <details className="mt-5 rounded-xl border border-gray-800 px-4 text-sm text-gray-400">
+        <summary className="min-h-11 cursor-pointer py-3 font-medium text-gray-200">Help, privacy &amp; limits</summary>
+        <div className="space-y-4 pb-4 leading-relaxed">
+          <section><h2 className="font-medium text-gray-200">Scan, review, share</h2>
+            <p>Open the camera or choose photos, then tap Add another page to keep scanning. Tap a thumbnail to crop, rotate, or adjust contrast. Arrange the pages and create your PDF, then download it or use Share PDF to choose an email or messaging app.</p></section>
+          <section><h2 className="font-medium text-gray-200">Camera access</h2>
+            <p>Camera access starts only after you tap Open camera and grant permission. The rear camera is preferred on phones; webcams work too. No microphone is requested. The camera stops after capture, on close, when hidden, and when you leave. Live camera needs HTTPS or desktop localhost; photo uploads are the fallback.</p></section>
+          <section><h2 className="font-medium text-gray-200">Photos and quality</h2>
+            <p>Use good lighting and hold the camera above a flat page. Cropping is manual; there is no automatic capture, perspective correction, or OCR. JPG, PNG, and WebP are supported; export HEIC as JPG first. Up to 20 pages, 20 MB per photo, 24 megapixels and 8,192 pixels per edge, 60 MB per batch, and 40 MB of prepared photos. Photos are resized to at most 2,000 pixels per edge and re-encoded as JPEG without the original metadata or transparency.</p></section>
+          <section><h2 className="font-medium text-gray-200">Your documents stay here</h2>
+            <p>Photos and edits stay in this tab, without uploads or persistent browser storage. Download or share before leaving or refreshing. Sharing sends the PDF to an app you select; available apps depend on your device. Downloaded PDFs remain wherever you save them.</p></section>
+          <RelatedTools ids={['jpg-to-pdf', 'pdf-combiner', 'pdf-splitter', 'image-compressor']} />
+        </div>
+      </details>
+    </div>
+  </main>;
 }
