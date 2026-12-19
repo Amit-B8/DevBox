@@ -9,6 +9,7 @@ import ScanCamera from './ScanCamera';
 import ScanPageEditor from './ScanPageEditor';
 import ScanPageList from './ScanPageList';
 import ScanPdfActions from './ScanPdfActions';
+import ScanClearDialog from './ScanClearDialog';
 import { useFileTask, useObjectUrls } from './useFileTask';
 import { button, field, panel, primaryButton } from './styles';
 
@@ -22,6 +23,7 @@ export default function DocumentScanner() {
   const [name, setName] = useState('devbox-scan');
   const [showAddControls, setShowAddControls] = useState(true);
   const [replacing, setReplacing] = useState<number | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [cameraSession, setCameraSession] = useState(0);
   const gallery = useRef<HTMLInputElement>(null);
   const addHeading = useRef<HTMLHeadingElement>(null);
@@ -43,7 +45,7 @@ export default function DocumentScanner() {
   });
 
   function invalidate() { urls.revoke(result?.url); setResult(null); task.setError(''); task.setStatus(''); }
-  function reset() { pendingFocus.current = null; task.reset(); urls.clear(); setResult(null); setPages([]); setEditing(null); setReplacing(null); setShowAddControls(true); setCameraSession((value) => value + 1); }
+  function reset() { pendingFocus.current = null; setConfirmClear(false); task.reset(); urls.clear(); setResult(null); setPages([]); setEditing(null); setReplacing(null); setShowAddControls(true); setCameraSession((value) => value + 1); }
   function focusPage(id: number) { pendingFocus.current = `scan-edit-${id}`; }
 
   function addPage(id: number | null = null) {
@@ -180,7 +182,9 @@ export default function DocumentScanner() {
       </details>
       <button type="button" className={`${primaryButton} mt-4 w-full`} disabled={task.busy || replacing !== null} onClick={() => void exportPdf()}>Create scanned PDF</button>
     </>}
-    {(pages.length > 0 || task.busy || task.error) && <button type="button" className={`${button} mt-3 w-full`} disabled={editing !== null} onClick={reset}>{task.busy ? 'Cancel and clear pages' : 'Clear all pages'}</button>}
+    {(pages.length > 0 || task.busy || task.error) && <button type="button" className={`${button} mt-3 w-full`} disabled={editing !== null}
+      onClick={() => { if (pages.length) setConfirmClear(true); else reset(); }}>{task.busy ? 'Cancel and clear pages' : 'Clear all pages'}</button>}
+    {confirmClear && <ScanClearDialog count={pages.length} onConfirm={reset} onCancel={() => setConfirmClear(false)} />}
     <p role="status" className="mt-4 text-sm text-gray-300">{task.status}</p>
     <p role="alert" className="mt-2 text-sm text-red-300">{task.error}</p>
     {result && !editingPage && <ScanPdfActions key={result.url} blob={result.blob} url={result.url} name={name} />}

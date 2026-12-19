@@ -88,6 +88,7 @@ test('scanner uploads, previews edits, exports ordered pages, invalidates downlo
   await expect(link).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Pages (1 / 20)' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear all pages' }).click();
+  await page.getByRole('button', { name: 'Yes, clear pages' }).click();
   await expect(page.getByRole('button', { name: 'Create scanned PDF' })).toHaveCount(0);
 });
 
@@ -381,6 +382,29 @@ test('dragged crop corners match the rotated PDF and stay inside the photo', asy
   const pdfPage = (await downloadedPdf(page)).pdf.getPages()[0];
   expect(Math.abs(pdfPage.getWidth() - 360)).toBeLessThanOrEqual(2);
   expect(Math.abs(pdfPage.getHeight() - 225)).toBeLessThanOrEqual(2);
+});
+
+test('clear pages requires confirmation and cancel or Escape preserves the PDF', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/research/document-scanner/'); await generatePdf(page);
+  const download = page.getByRole('link', { name: 'Download PDF', exact: true });
+  const originalUrl = await download.getAttribute('href');
+  const clear = page.getByRole('button', { name: 'Clear all pages', exact: true });
+  await clear.click();
+  const dialog = page.getByRole('dialog', { name: 'Clear all pages?' });
+  await expect(dialog).toBeVisible();
+  const bounds = (await dialog.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.width).toBeLessThanOrEqual(375);
+  await expect(dialog.getByRole('button', { name: 'No, keep pages' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'No, keep pages' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(download).toHaveAttribute('href', originalUrl!);
+  await clear.click(); await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pages (1 / 20)' })).toBeVisible();
+  await clear.click(); await dialog.getByRole('button', { name: 'Yes, clear pages' }).click();
+  await expect(dialog).toHaveCount(0); await expect(download).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open camera', exact: true })).toBeVisible();
 });
 
 test.describe('touch crop controls', () => {
