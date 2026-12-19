@@ -38,14 +38,14 @@ export default function ScanPageEditor({ blob, initial, pageNumber, onSave, onCa
 
   function update(next: ScanEdits) { setEdits(next); setPreviewReady(false); setError(''); }
 
-  return <section aria-labelledby="scan-editor-title" className="mt-6 space-y-4 rounded-xl border border-blue-500/50 bg-gray-950 p-4">
+  return <section aria-labelledby="scan-editor-title" className="space-y-3 rounded-xl border border-blue-500/50 bg-gray-950 p-3 sm:p-4">
     <h2 ref={heading} tabIndex={-1} id="scan-editor-title" className="text-lg font-semibold">Edit page {pageNumber}</h2>
-    <p className="text-sm text-gray-400">Trim the edges with the sliders. Cropping follows the original photo; rotation applies afterward. Changes are saved only when you tap Save page.</p>
+    <p className="text-xs text-gray-400">Trim the original photo&apos;s edges, then rotate or adjust contrast. Save to keep changes.</p>
     <div className="flex min-h-40 justify-center rounded-lg bg-gray-800 p-2" aria-busy={!previewReady}>
-      <canvas ref={preview} role="img" aria-label={`Edited preview of page ${pageNumber}`} className="max-h-[45vh] max-w-full object-contain" />
+      <canvas ref={preview} role="img" aria-label={`Edited preview of page ${pageNumber}`} className="max-h-[36svh] max-w-full object-contain" />
     </div>
     <p role="status" className="text-sm text-gray-400">{previewReady ? 'Preview updated.' : 'Updating preview…'}</p>
-    <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
+    <fieldset disabled={saving} className="grid grid-cols-2 gap-x-4 gap-y-2">
       <legend className="mb-3 text-sm font-medium">Trim from each edge</legend>
       {(['top', 'right', 'bottom', 'left'] as const).map((edge) => <label key={edge} className="block text-sm capitalize">
         {edge} crop: {edits[edge]}%
@@ -65,7 +65,7 @@ export default function ScanPageEditor({ blob, initial, pageNumber, onSave, onCa
       <button type="button" className={button} onClick={() => update({ ...defaultScanEdits })}>Reset edits</button>
     </fieldset>
     {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-    <div className="flex flex-wrap gap-3">
+    <div className="sticky bottom-2 z-10 grid grid-cols-2 gap-3 rounded-lg border border-gray-800 bg-gray-950/95 p-2 backdrop-blur-sm">
       <button type="button" className={primaryButton} disabled={saving || !previewReady || !!error} onClick={async () => {
         setSaving(true);
         try { await onSave(edits); }
