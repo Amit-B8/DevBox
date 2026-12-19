@@ -40,6 +40,7 @@ export default function DocumentScanner() {
     if (target && !target.matches(':disabled')) {
       target.focus();
       if (pendingFocus.current === 'scan-delivery-title') target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      if (pendingFocus.current === 'scan-add-title') target.closest('section')?.scrollIntoView({ block: 'start', behavior: 'instant' });
       pendingFocus.current = null;
     }
   });

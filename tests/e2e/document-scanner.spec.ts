@@ -407,6 +407,19 @@ test('clear pages requires confirmation and cancel or Escape preserves the PDF',
   await expect(page.getByRole('button', { name: 'Open camera', exact: true })).toBeVisible();
 });
 
+test('Add another page brings both choices into view after a long document', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/research/document-scanner/');
+  const image = await photo(page);
+  await page.locator('input[type=file]').setInputFiles(Array.from({ length: 6 }, (_, index) => ({ ...image, name: `page-${index}.png` })));
+  await expect(page.getByRole('heading', { name: 'Pages (6 / 20)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add another page', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Add pages', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Open camera', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Choose photos', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('heading', { name: 'Pages (6 / 20)' })).toBeVisible();
+});
+
 test.describe('touch crop controls', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
   test('touch dragging crops a photo without scrolling the page', async ({ page }) => {
