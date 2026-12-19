@@ -21,5 +21,5 @@ export default function JpgToPdfPage() {
       { question: 'Will photos be stretched or cropped?', answer: 'No. Images keep their aspect ratio and are centered within each page. Fixed orientation may leave extra white space around an image.' },
       { question: 'Why is a large image rejected?', answer: 'Limits help control browser memory: 20 MB per file, 24 megapixels and 8,192 pixels per edge; 60 MB and 80 megapixels across the full list. Resize large photos with Image Compressor first.' },
       { question: 'Can I search text in the finished PDF?', answer: 'The PDF contains images, not recognized text. Text visible in a photo is not made searchable by this tool.' },
-    ]} related={['pdf-combiner', 'pdf-splitter', 'image-converter', 'image-compressor']}><ImagesToPdf /></FileToolPage>;
+    ]} related={['document-scanner', 'pdf-combiner', 'pdf-splitter', 'image-converter', 'image-compressor']}><ImagesToPdf /></FileToolPage>;
 }

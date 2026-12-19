@@ -298,6 +298,14 @@ export const tools: Tool[] = [
 
   // ==================== RESEARCH & ACADEMIC ====================
   {
+    id: "document-scanner",
+    name: "Document Scanner",
+    description: "Capture or upload document photos, crop and rotate pages, and download one PDF on your device.",
+    discipline: "Research & Academic",
+    href: "/research/document-scanner",
+    icon: FileStack,
+  },
+  {
     id: "pdf-splitter",
     name: "PDF Splitter",
     description: "Extract page ranges from a PDF or split every page into separate PDFs in one ZIP download.",
