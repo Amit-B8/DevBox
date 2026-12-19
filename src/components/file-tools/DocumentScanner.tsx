@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Images, Plus } from 'lucide-react';
 import { imageAccept } from '@/lib/browser-images';
 import { createScanPdf, defaultScanEdits, MAX_SCAN_BYTES, MAX_SCAN_PAGES, normalizeScan, scanJpeg, type ScanEdits } from '@/lib/document-scanner';
@@ -25,18 +25,30 @@ export default function DocumentScanner() {
   const [cameraSession, setCameraSession] = useState(0);
   const gallery = useRef<HTMLInputElement>(null);
   const addHeading = useRef<HTMLHeadingElement>(null);
+  const pendingFocus = useRef<string | null>(null);
   const nextId = useRef(0);
   const task = useFileTask();
   const urls = useObjectUrls();
   const editingPage = pages.find((page) => page.id === editing);
 
+  // Wait for React to commit the new page controls and finish the task before focusing them.
+  useEffect(() => {
+    if (task.busy || !pendingFocus.current) return;
+    const target = document.getElementById(pendingFocus.current);
+    if (target && !target.matches(':disabled')) {
+      target.focus();
+      if (pendingFocus.current === 'scan-delivery-title') target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      pendingFocus.current = null;
+    }
+  });
+
   function invalidate() { urls.revoke(result?.url); setResult(null); task.setError(''); task.setStatus(''); }
-  function reset() { task.reset(); urls.clear(); setResult(null); setPages([]); setEditing(null); setReplacing(null); setShowAddControls(true); setCameraSession((value) => value + 1); }
-  function focusPage(id: number) { requestAnimationFrame(() => document.getElementById(`scan-edit-${id}`)?.focus()); }
+  function reset() { pendingFocus.current = null; task.reset(); urls.clear(); setResult(null); setPages([]); setEditing(null); setReplacing(null); setShowAddControls(true); setCameraSession((value) => value + 1); }
+  function focusPage(id: number) { pendingFocus.current = `scan-edit-${id}`; }
 
   function addPage(id: number | null = null) {
     setReplacing(id); setShowAddControls(true); setCameraSession((value) => value + 1);
-    requestAnimationFrame(() => addHeading.current?.focus());
+    pendingFocus.current = 'scan-add-title';
   }
 
   async function addFiles(files: Blob[]) {
@@ -72,7 +84,7 @@ export default function DocumentScanner() {
       committed = true;
       setShowAddControls(false); setReplacing(null);
       task.setStatus(replacing !== null ? 'Page replaced. Your other pages are unchanged.' : `${added.length} ${added.length === 1 ? 'page added' : 'pages added'}. Add another page or create your PDF.`);
-      requestAnimationFrame(() => document.getElementById('scan-add-another')?.focus());
+      pendingFocus.current = 'scan-add-another';
     } catch (caught) {
       if (task.current(token)) { task.setError(`${caught instanceof Error ? caught.message : 'Could not read these photos.'} No photos from this batch were added.`); task.setStatus(''); }
     } finally {
@@ -122,6 +134,7 @@ export default function DocumentScanner() {
       if (!bytes || !task.current(token)) return;
       const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
       setResult({ url: urls.create(blob), blob });
+      pendingFocus.current = 'scan-delivery-title';
       task.setStatus('PDF ready to download or share.');
     } catch (caught) {
       if (task.current(token)) { task.setError(caught instanceof Error ? caught.message : 'Could not create this PDF. Try fewer pages.'); task.setStatus(''); }

@@ -34,9 +34,9 @@ export default function ScanPdfActions({ blob, url, name }: { blob: Blob; url: s
   }
 
   return <section aria-label="Save or share your PDF" className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-    <h2 className="font-semibold text-emerald-200">Your PDF is ready</h2>
+    <h2 id="scan-delivery-title" tabIndex={-1} className="font-semibold text-emerald-200">Your PDF is ready</h2>
     <p className="mt-1 break-all text-sm text-gray-300">{file.name} · {formatBytes(file.size)}</p>
-    <div className="mt-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <button type="button" className={`${primaryButton} gap-2`} disabled={sharing} onClick={() => void share()}>
         <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />{sharing ? 'Opening share sheet…' : 'Share PDF'}
       </button>

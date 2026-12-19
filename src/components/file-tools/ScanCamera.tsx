@@ -7,6 +7,7 @@ import { Camera, SwitchCamera, X } from 'lucide-react';
 
 export default function ScanCamera({ disabled, onCapture }: { disabled: boolean; onCapture: (blob: Blob) => Promise<void> }) {
   const video = useRef<HTMLVideoElement>(null);
+  const cameraPanel = useRef<HTMLDivElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const generation = useRef(0);
   const [open, setOpen] = useState(false);
@@ -15,6 +16,10 @@ export default function ScanCamera({ disabled, onCapture }: { disabled: boolean;
   const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState('');
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
+
+  useEffect(() => {
+    if (open) cameraPanel.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [open]);
 
   const release = useCallback(() => {
     generation.current++;
@@ -120,7 +125,7 @@ export default function ScanCamera({ disabled, onCapture }: { disabled: boolean;
 
   return <div>
     {!open && <button type="button" disabled={disabled} className={`${primaryButton} w-full gap-2`} onClick={() => void start()}><Camera className="h-5 w-5" aria-hidden="true" />Open camera</button>}
-    {open && <div className="overflow-hidden rounded-2xl border border-gray-700 bg-black">
+    {open && <div ref={cameraPanel} className="overflow-hidden rounded-2xl border border-gray-700 bg-black">
       <div className="flex items-center justify-between gap-3 px-3 py-2">
         <p role="status" className="text-sm text-gray-200">{pending ? 'Allow camera access to start.' : 'Fit the page in the frame.'}</p>
         <button type="button" className={`${button} shrink-0 !px-3`} aria-label="Close camera" onClick={close}><X className="h-5 w-5" aria-hidden="true" /></button>
