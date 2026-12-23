@@ -14,7 +14,7 @@ function Actions({ tool }: { tool: Tool }) {
   const [notice, setNotice] = useState('');
   const selected = favorites.includes(tool.id);
   return <div className="border-b border-gray-800 bg-gray-950">
-    <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-3 text-sm">
+    <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-3 text-sm ultrawide-container">
       <Link href="/" className="inline-flex min-h-11 items-center rounded-lg px-3 text-blue-300 hover:bg-gray-800">All tools</Link>
       <button type="button" aria-pressed={selected} aria-label={`${selected ? 'Remove' : 'Add'} ${tool.name} ${selected ? 'from' : 'to'} favorites`}
         className="min-h-11 rounded-lg border border-gray-700 px-3 text-amber-300 hover:bg-gray-800" onClick={() => {

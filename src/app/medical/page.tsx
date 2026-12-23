@@ -33,7 +33,7 @@ export default function MedicalHub() {
 
   return (
     <main className="min-h-screen bg-gray-950 text-white">
-      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
+      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6 ultrawide-container">
         <Link
           href="/"
           className="inline-flex items-center text-slate-400 hover:text-slate-200 transition-colors mb-8 text-sm font-medium"
@@ -65,7 +65,7 @@ export default function MedicalHub() {
                   <div className="h-px flex-1 bg-gray-800" />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 ultrawide-tool-grid">
                   {section.tools.map((tool) => (
                     <ToolCard
                       key={tool.id}

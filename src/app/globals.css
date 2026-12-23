@@ -1,5 +1,53 @@
 @import "tailwindcss";
 
+/* Keep the existing layouts intact below 1920 CSS pixels. */
+@layer utilities {
+  @media (min-width: 1920px) {
+    .ultrawide-container {
+      width: 90%;
+      max-width: 2720px;
+    }
+
+    .ultrawide-tool-grid {
+      /* Fit readable cards, with no more than six columns. */
+      grid-template-columns: repeat(auto-fit, minmax(max(340px, calc((100% - 5 * 1.5rem) / 6)), 1fr));
+    }
+
+    /* Sparse groups stay compact instead of stretching a few cards across the screen. */
+    .ultrawide-tool-grid:has(> :only-child) {
+      max-width: 440px;
+    }
+    .ultrawide-tool-grid:has(> :nth-child(2):last-child) {
+      max-width: 904px;
+    }
+    .ultrawide-tool-grid:has(> :nth-child(3):last-child) {
+      max-width: 1368px;
+    }
+    .ultrawide-tool-grid:has(> :nth-child(4):last-child) {
+      max-width: 1832px;
+    }
+    .ultrawide-tool-grid:has(> :nth-child(5):last-child) {
+      max-width: 2296px;
+    }
+
+    .ultrawide-overview {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 36rem);
+    }
+
+    .ultrawide-search {
+      max-width: 40rem;
+    }
+  }
+
+  @media (min-width: 2400px) {
+    /* Nine cards read better as five + four than six + three. */
+    .ultrawide-tool-grid:has(> :nth-child(9):last-child) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      max-width: 2296px;
+    }
+  }
+}
+
 @layer base {
   :where(a, button, input, select, textarea, summary):focus-visible {
     outline: 2px solid #60a5fa;
