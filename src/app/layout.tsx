@@ -103,7 +103,7 @@ export default function RootLayout({
           <RecentToolsTracker />
 
           <footer className="border-t border-gray-800 bg-gray-950">
-            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 ultrawide-container">
               <p>© 2026 DevBox</p>
 
               <nav aria-label="Footer" className="flex flex-wrap gap-4">
