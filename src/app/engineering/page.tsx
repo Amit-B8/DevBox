@@ -14,7 +14,7 @@ export default function EngineeringHub() {
   return (
     <main className="min-h-screen bg-gray-950 text-white">
       {/* Navigation & Header */}
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl px-6 py-12 ultrawide-container">
         <Link 
           href="/" 
           className="inline-flex items-center text-slate-400 hover:text-slate-200 transition-colors mb-8 text-sm font-medium"
@@ -45,7 +45,7 @@ export default function EngineeringHub() {
                   {discipline}
                 </h2>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ultrawide-tool-grid">
                   {disciplineTools.map((tool) => (
                     <ToolCard
                       key={tool.id}

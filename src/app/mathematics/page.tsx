@@ -9,7 +9,7 @@ export default function MathematicsHub() {
 
   return (
     <main className="min-h-screen bg-gray-950 text-white">
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl px-6 py-12 ultrawide-container">
         <Link
           href="/"
           className="mb-8 inline-flex items-center text-sm font-medium text-slate-400 transition-colors hover:text-slate-200"
@@ -27,7 +27,7 @@ export default function MathematicsHub() {
           </p>
         </header>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 ultrawide-tool-grid">
           {tools.map((tool) => (
             <ToolCard
               key={tool.id}

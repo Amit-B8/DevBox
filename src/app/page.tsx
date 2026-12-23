@@ -220,16 +220,16 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-gray-950 text-white">
       <header className="border-b border-gray-800/60 bg-gray-950">
-        <div className="mx-auto max-w-6xl px-5 py-3 sm:px-6 sm:py-4">
+        <div className="mx-auto max-w-6xl px-5 py-3 sm:px-6 sm:py-4 ultrawide-container">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-400">DevBox</p>
           <h1 className="text-lg font-semibold text-gray-100">Free Online Tools for Everyday Tasks, Study, and Technical Work</h1>
         </div>
       </header>
 
       <div ref={stickyBarRef} data-testid="sticky-controls" className="sticky top-0 z-30 border-b border-gray-800 bg-gray-950/90 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-5 py-2.5 sm:px-6">
+        <div className="mx-auto max-w-6xl px-5 py-2.5 sm:px-6 ultrawide-container">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-            <div className="relative w-full shrink-0 lg:max-w-sm">
+            <div className="relative w-full shrink-0 lg:max-w-sm ultrawide-search">
               <label htmlFor="tool-search" className="sr-only">
                 Search DevBox tools and categories
               </label>
@@ -315,9 +315,9 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
+      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 ultrawide-container">
         <section className="mb-10 rounded-3xl border border-gray-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 shadow-2xl shadow-black/20 sm:p-8">
-          <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr] lg:items-center">
+          <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr] lg:items-center ultrawide-overview">
             <div>
               <p className="mb-3 text-xs uppercase tracking-[0.2em] text-slate-400">DevBox overview</p>
               <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
@@ -402,7 +402,7 @@ export default function Home() {
                 Star a tool to keep it here. Favorites are saved in this browser, not synced across devices.
               </p>
 
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 ultrawide-tool-grid">
                 {favoriteTools.map((tool) => (
                   <ToolCard
                     key={`fav-${tool.id}`}
@@ -465,7 +465,7 @@ export default function Home() {
                               {group.name}
                             </p>
 
-                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 ultrawide-tool-grid">
                               {group.tools.map((tool) => (
                                 <ToolCard
                                   key={tool.id}
@@ -483,7 +483,7 @@ export default function Home() {
                         ))}
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 ultrawide-tool-grid">
                         {section.tools.map((tool) => (
                           <ToolCard
                             key={tool.id}
