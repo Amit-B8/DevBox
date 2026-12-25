@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { calculateBsa, getMedicalInputError } from '@/lib/calculator-validation';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Activity } from 'lucide-react';
 
@@ -8,16 +9,17 @@ export default function BSACalculator() {
   const [heightCm, setHeightCm] = useState('170');
   const [weightKg, setWeightKg] = useState('70');
 
-  const bsa = useMemo(() => {
-    const height = Number(heightCm);
-    const weight = Number(weightKg);
+  const fieldErrors = {
+    'bsa-height': getMedicalInputError(heightCm, 'Height'),
+    'bsa-weight': getMedicalInputError(weightKg, 'Weight'),
+  };
 
-    if (!Number.isFinite(height) || !Number.isFinite(weight) || height <= 0 || weight <= 0) {
-      return null;
+  const { value: bsa, error } = useMemo(() => {
+    try {
+      return { value: calculateBsa(heightCm, weightKg), error: null };
+    } catch (cause) {
+      return { value: null, error: cause instanceof Error ? cause.message : 'Unable to calculate these values.' };
     }
-
-    const result = Math.sqrt((height * weight) / 3600);
-    return Number(result.toFixed(2));
   }, [heightCm, weightKg]);
 
   return (
@@ -40,10 +42,23 @@ export default function BSACalculator() {
         </header>
 
         <div className="space-y-8">
+          {error && (
+            <p id="bsa-error" role="alert" className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+              {Object.values(fieldErrors).some(Boolean)
+                ? Object.entries(fieldErrors).map(([id, message]) => message && (
+                  <span key={id} id={`${id}-error`} className="block">{message}</span>
+                ))
+                : error}
+            </p>
+          )}
           <div className="space-y-4 p-6 bg-gray-900 rounded-lg border border-gray-800">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Height (cm)</label>
+              <label htmlFor="bsa-height" className="block text-sm font-medium text-gray-300 mb-2">Height (cm)</label>
               <input
+                id="bsa-height"
+                required
+                aria-invalid={Boolean(fieldErrors['bsa-height'])}
+                aria-describedby={fieldErrors['bsa-height'] ? 'bsa-height-error' : undefined}
                 type="number"
                 step="1"
                 value={heightCm}
@@ -53,8 +68,12 @@ export default function BSACalculator() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Weight (kg)</label>
+              <label htmlFor="bsa-weight" className="block text-sm font-medium text-gray-300 mb-2">Weight (kg)</label>
               <input
+                id="bsa-weight"
+                required
+                aria-invalid={Boolean(fieldErrors['bsa-weight'])}
+                aria-describedby={fieldErrors['bsa-weight'] ? 'bsa-weight-error' : undefined}
                 type="number"
                 step="0.1"
                 value={weightKg}

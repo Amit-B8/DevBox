@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { calculateIvDripRate, getMedicalInputError } from '@/lib/calculator-validation';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, HeartPulse } from 'lucide-react';
 
@@ -9,34 +10,18 @@ export default function IVDripRateCalculator() {
   const [timeHours, setTimeHours] = useState('4');
   const [dropFactor, setDropFactor] = useState('15');
 
-  const results = useMemo(() => {
-    if (!volume.trim() || !timeHours.trim() || !dropFactor.trim()) {
-      return null;
+  const fieldErrors = {
+    'iv-volume': getMedicalInputError(volume, 'Volume'),
+    'iv-duration': getMedicalInputError(timeHours, 'Duration'),
+    'iv-drop-factor': getMedicalInputError(dropFactor, 'Drop factor'),
+  };
+
+  const { value: results, error } = useMemo(() => {
+    try {
+      return { value: calculateIvDripRate(volume, timeHours, dropFactor), error: null };
+    } catch (cause) {
+      return { value: null, error: cause instanceof Error ? cause.message : 'Unable to calculate these values.' };
     }
-
-    const vol = Number(volume);
-    const hours = Number(timeHours);
-    const factor = Number(dropFactor);
-
-    if (
-      !Number.isFinite(vol) ||
-      !Number.isFinite(hours) ||
-      !Number.isFinite(factor) ||
-      vol <= 0 ||
-      hours <= 0 ||
-      factor <= 0
-    ) {
-      return null;
-    }
-
-    const totalMinutes = hours * 60;
-    const mlPerHour = vol / hours;
-    const gttPerMinute = (vol * factor) / totalMinutes;
-
-    return {
-      mlPerHour: Number(mlPerHour.toFixed(2)),
-      gttPerMinute: Number(gttPerMinute.toFixed(2)),
-    };
   }, [dropFactor, timeHours, volume]);
 
   return (
@@ -59,11 +44,23 @@ export default function IVDripRateCalculator() {
         </header>
 
         <div className="space-y-8">
+          {error && (
+            <p id="iv-error" role="alert" className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+              {Object.values(fieldErrors).some(Boolean)
+                ? Object.entries(fieldErrors).map(([id, message]) => message && (
+                  <span key={id} id={`${id}-error`} className="block">{message}</span>
+                ))
+                : error}
+            </p>
+          )}
           <div className="space-y-4 p-6 bg-gray-900 rounded-lg border border-gray-800">
             <div>
               <label htmlFor="iv-volume" className="block text-sm font-medium text-gray-300 mb-2">Volume (mL)</label>
               <input
                 id="iv-volume"
+                required
+                aria-invalid={Boolean(fieldErrors['iv-volume'])}
+                aria-describedby={fieldErrors['iv-volume'] ? 'iv-volume-error' : undefined}
                 type="number"
                 min="0"
                 step="1"
@@ -77,6 +74,9 @@ export default function IVDripRateCalculator() {
               <label htmlFor="iv-duration" className="block text-sm font-medium text-gray-300 mb-2">Duration (hours)</label>
               <input
                 id="iv-duration"
+                required
+                aria-invalid={Boolean(fieldErrors['iv-duration'])}
+                aria-describedby={fieldErrors['iv-duration'] ? 'iv-duration-error' : undefined}
                 type="number"
                 min="0"
                 step="0.1"
@@ -90,6 +90,9 @@ export default function IVDripRateCalculator() {
               <label htmlFor="iv-drop-factor" className="block text-sm font-medium text-gray-300 mb-2">Drop Factor (gtt/mL)</label>
               <input
                 id="iv-drop-factor"
+                required
+                aria-invalid={Boolean(fieldErrors['iv-drop-factor'])}
+                aria-describedby={fieldErrors['iv-drop-factor'] ? 'iv-drop-factor-error' : undefined}
                 type="number"
                 min="0"
                 step="1"
@@ -100,7 +103,7 @@ export default function IVDripRateCalculator() {
             </div>
           </div>
 
-          {results ? (
+          {results && (
             <div className="p-6 bg-gray-900 rounded-lg border border-gray-800">
               <p className="text-sm text-gray-400 mb-3">Estimated Infusion Rate</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -114,10 +117,6 @@ export default function IVDripRateCalculator() {
                 </div>
               </div>
             </div>
-          ) : (
-            <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">
-              Enter positive numbers greater than zero for volume, duration, and drop factor.
-            </p>
           )}
 
           <section aria-labelledby="iv-formula-title" className="space-y-3 text-sm text-gray-400 leading-relaxed">

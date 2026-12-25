@@ -103,3 +103,55 @@ for (const invalidLogmar of ['', '0.3abc', 'Infinity', '400', '-400']) {
   assert.equal(convertLogMARToSnellen(invalidLogmar), null);
 }
 console.log('Calculator validation checks passed: Thermal, ROI, and Visual Acuity edge cases.');
+
+
+const { calculateIolPower, calculateIvDripRate, calculateBsa } = load('../src/lib/calculator-validation.ts');
+const medicalCases = [
+  { calculate: calculateIolPower, valid: ['23.5', '43.5', '-0.25', '118.8'], positiveFields: [0, 1, 3] },
+  { calculate: calculateIvDripRate, valid: ['500', '4', '15'], positiveFields: [0, 1, 2] },
+  { calculate: calculateBsa, valid: ['170', '70'], positiveFields: [0, 1] },
+];
+for (const { calculate, valid, positiveFields } of medicalCases) {
+  for (let index = 0; index < valid.length; index++) {
+    for (const invalid of ['', '   ', 'abc', '12abc', '1,000', 'NaN', 'Infinity', '-Infinity', '1e309', '0x10', '0b10']) {
+      const args = [...valid];
+      args[index] = invalid;
+      assert.throws(() => calculate(...args), /finite number/, `${calculate.name}: field ${index}, ${invalid}`);
+    }
+  }
+  for (const index of positiveFields) {
+    for (const invalid of ['0', '-0', '-1', '1e-999']) {
+      const args = [...valid];
+      args[index] = invalid;
+      assert.throws(() => calculate(...args), /greater than zero/);
+    }
+  }
+}
+// Independently worked examples: 118.8 - 58.75 - 39.15 + 0.125 = 21.025 D;
+// 1000 / 21.025 = 47.562... mm. Keep the existing JS/toFixed rounding.
+assert.deepEqual(calculateIolPower('23.5', '43.5', '-0.25', '118.8'), { approximatePower: 21.02, focalLengthMm: 47.6 });
+assert.deepEqual(calculateIolPower('24', '40', '0', '120'), { approximatePower: 24, focalLengthMm: 41.7 });
+assert.equal(calculateIolPower('24', '40', '2', '120').approximatePower, 23);
+assert.deepEqual(calculateIvDripRate('500', '4', '15'), { mlPerHour: 125, gttPerMinute: 31.25 });
+assert.deepEqual(calculateIvDripRate('1000', '8', '60'), { mlPerHour: 125, gttPerMinute: 125 });
+assert.deepEqual(calculateIvDripRate(' 1e3 ', '8', '60'), { mlPerHour: 125, gttPerMinute: 125 });
+assert.equal(calculateBsa('180', '80'), 2); // sqrt(180 * 80 / 3600) = 2
+assert.equal(calculateBsa('170', '70'), 1.82); // sqrt(11900 / 3600) = 1.818...
+for (const args of [
+  ['35', '50', '0', '100'], // negative power: formerly fabricated 10000 mm
+  ['24', '40', '0', '96'], // zero power
+  ['24', '40', '0', '96.001'], // power rounds to zero
+  ['24', '40', '0', '1e10'], // focal length rounds to zero
+  ['1e308', '40', '0', '120'], // intermediate overflow
+]) assert.throws(() => calculateIolPower(...args));
+for (const args of [
+  ['1e308', '4', '15'], // drops overflow
+  ['500', '1e308', '15'], // minutes overflow
+  ['500', '1e-308', '15'], // rate overflow
+  ['1e-300', '4', '15'], // positive rate rounds to zero
+  ['1e-300', '4', '1e-300'], // drops underflow
+]) assert.throws(() => calculateIvDripRate(...args));
+for (const args of [['1e308', '70'], ['1e-300', '1e-300'], ['1e-300', '70']]) {
+  assert.throws(() => calculateBsa(...args));
+}
+console.log('Medical checks passed: required/finite/positive inputs, decimal syntax, supported outputs, overflow, underflow, and known answers.');
