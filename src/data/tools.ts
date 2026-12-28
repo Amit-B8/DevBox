@@ -54,7 +54,7 @@ export const tools: Tool[] = [
   {
     id: "json-markdown",
     name: "JSON ⇄ Markdown",
-    description: "Convert JSON payloads into formatted Markdown tables and back again.",
+    description: "Convert JSON payloads into a fenced Markdown code block and back losslessly.",
     discipline: "Computer Science",
     href: "/engineering/json-markdown",
     icon: FileJson,

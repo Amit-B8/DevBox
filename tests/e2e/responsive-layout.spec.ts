@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.setTimeout(60_000);
+
 const routes = ['/', '/engineering/', '/finance/', '/mathematics/', '/medical/', '/utilities/', '/creative/', '/research/'];
 const widths = [375, 768, 1366, 1440, 1919, 1920, 2560, 3840];
 

@@ -155,3 +155,5 @@ for (const args of [['1e308', '70'], ['1e-300', '1e-300'], ['1e-300', '70']]) {
   assert.throws(() => calculateBsa(...args));
 }
 console.log('Medical checks passed: required/finite/positive inputs, decimal syntax, supported outputs, overflow, underflow, and known answers.');
+
+await import('./test-editor-storage.mjs');
