@@ -3,7 +3,7 @@ import { createPageMetadata } from '@/lib/site';
 
 export const metadata: Metadata = createPageMetadata({
   title: 'JSON to Markdown Converter',
-  description: 'Convert JSON payloads into formatted Markdown tables and parse Markdown tables back into JSON.',
+  description: 'Convert JSON payloads into a fenced JSON Markdown code block and back losslessly in your browser.',
   path: '/engineering/json-markdown',
 });
 
