@@ -30,6 +30,8 @@ export default function ResistorDecoder() {
     violet: '#7C3AED',
     grey: '#6B7280',
     white: '#F3F4F6',
+    gold: '#D4AF37',
+    silver: '#C0C0C0',
   };
 
   const [band1, setBand1] = useState('brown');
