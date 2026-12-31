@@ -1,134 +1,135 @@
 # DevBox
 
-DevBox is a free, browser-based online toolbox built for everyday tasks, school, work, and specialized fields including engineering, healthcare, mathematics, finance, and software development.
+DevBox is a free, browser-based toolbox with 30+ tools for PDFs, images, programming, engineering, mathematics, finance, medical reference, and everyday tasks.
 
-- **Live Website:** https://devbox-bem.pages.dev/
-- **Repository:** https://github.com/Amit-B8/DevBox
+I built it to bring useful tools into one place, with search, category navigation, favorites, and recently used shortcuts. PDF and image processing run directly in the browser without uploading files to a server.
 
-## Main Features
+**[Try DevBox](https://devbox-bem.pages.dev/)** · [Source code](https://github.com/Amit-B8/DevBox) · [Architecture](docs/architecture.md)
 
-DevBox features **32 registered tools** in [src/data/tools.ts](src/data/tools.ts) across **7 category hubs** and **9 disciplines** (plus `Derivative & Integral Explorer` and `Matrix Math Tool` under `/mathematics`), with a sticky search (`Ctrl+K` / `/`) and category filter bar, a `Show favorites only` toggle, collapsible `Recently used` shortcuts, and persistent Favorites saved in your browser.
+<img src="docs/screenshots/homepage-desktop.png" alt="DevBox desktop homepage showing search, categories, and tool cards" width="1000">
 
-- **General Utilities (`/utilities`)**: Text Analyzer, Image Converter (JPG, PNG, WebP), Image Compressor, Secure Password Generator, and Data Anonymizer.
-- **Research & Academic (`/research`)**: PDF Combiner, PDF Splitter (page extraction and split-all ZIP export), and JPG to PDF Converter.
-- **Engineering (`/engineering`)**:
-  - *Computer Science*: JWT Inspector, JSON ⇄ Markdown Converter, CSV to JSON Converter, and Base Converter.
-  - *Electrical & Embedded*: Bitwise Calculator, Logic Gate Simulator, and 4-Band Resistor Color Decoder.
-  - *Mechanical & Aerospace*: Engineering Unit Converter and Thermal Calculator.
-- **Mathematics (`/mathematics`)**: Basic Calculator, Percentage Calculator, Quadratic Equation Solver, Statistics Calculator, Derivative & Integral Explorer, and 2×2 Matrix Math Tool.
-- **Medical Reference (`/medical`)**: Visual Acuity Converter (Snellen / LogMAR), IOL Power & Focal Length Estimator, IV Drip Rate Calculator, and Body Surface Area (BSA) Calculator.
-- **Finance (`/finance`)**: Mortgage Calculator, Loan Calculator, Compound Interest Calculator, ROI Calculator, Student Budget Calculator, and Subscription Tracker.
-- **Creative (`/creative`)**: HEX / RGB Color Converter.
+**Built with:** Next.js 16, React 19, TypeScript 5, Tailwind CSS 4, and Lucide icons. Hosted on Cloudflare Pages.
 
-## Screenshots
+## What you can do
 
-### Desktop Homepage
-![DevBox Desktop Homepage](docs/screenshots/homepage-desktop.png)
+| Area | Examples |
+|---|---|
+| PDFs and documents | Merge PDFs, extract selected pages, split pages into a ZIP, and combine images into a PDF |
+| Images and design | Convert JPG, PNG, and WebP images, compress and resize images, and convert HEX/RGB colors |
+| Programming and data | Convert CSV to JSON, inspect JWT contents, convert number bases, and wrap JSON in Markdown code blocks |
+| Engineering | Decode resistor color bands, perform bitwise operations, explore logic gates, and convert engineering units |
+| Mathematics | Calculate percentages and statistics, solve quadratic equations, and perform basic arithmetic |
+| Finance | Estimate mortgage and loan payments, compound interest, ROI, budgets, and recurring subscription costs |
+| Medical reference | Explore visual acuity conversions, IV drip rates, body surface area, and an educational IOL estimate |
+| Everyday utilities | Analyze text and generate passwords with configurable character sets and lengths |
 
-### Resistor Color Decoder
-![Resistor Color Decoder](docs/screenshots/resistor-decoder.png)
+Medical tools are for education and reference, not a substitute for clinical judgment. The simplified IOL estimator has not been clinically validated.
+
+Browse the [tool registry](src/data/tools.ts) for the catalog used by search and navigation.
+
+<details>
+<summary>More screenshots</summary>
 
 ### PDF Splitter
-![PDF Splitter](docs/screenshots/pdf-splitter.png)
 
-### Mobile Layout (375px)
-![DevBox Mobile Homepage](docs/screenshots/homepage-mobile.png)
+A sample PDF loaded with a page range ready to extract.
 
-## Technology Stack
+<img src="docs/screenshots/pdf-splitter.png" alt="PDF Splitter with a sample document and page selection" width="760">
 
-- **Framework:** [Next.js 16](https://nextjs.org/) (App Router with static export `output: 'export'`)
-- **UI & Language:** React 19, TypeScript, Tailwind CSS v4, and Lucide icons
-- **Browser-Local Processing:**
-  - `pdf-lib` and `fflate` for client-side PDF merging, page extraction, and ZIP packaging
-  - HTML5 `<canvas>` and `Image.decode()` for image format conversion, resizing, and compression
-  - `@monaco-editor/react` (dynamically loaded) for JSON and Markdown editing
-  - Web Crypto API (`crypto.getRandomValues`) for password generation
-  - `localStorage` for Favorites, Recently Used tools, and optional UI sound preferences
-- **Testing & CI:** Node `node:test` unit suites, Playwright end-to-end browser tests, and GitHub Actions
-- **Hosting:** Static asset deployment on Cloudflare Pages
+### Mobile homepage
 
-## Engineering Highlights
+<img src="docs/screenshots/homepage-mobile.png" alt="DevBox homepage at a 375-pixel mobile viewport" width="240">
 
-- **Browser-local PDF and image pipelines:** Heavy libraries (`pdf-lib`, `fflate`, `@monaco-editor/react`) are dynamically imported on demand. Image inputs are verified by magic bytes rather than file extensions, and object URLs and canvas buffers are cleaned up after use.
-- **Validated calculators and parsers:** Pure TypeScript modules (`src/lib/`, `src/app/finance/calculations.ts`) handle RFC-style CSV parsing, 32-bit signed bitwise operations, quadratic scaling, and loan/mortgage schedules with explicit boundary checks.
-- **Search and persistent preferences:** Tokenized multi-word relevance scoring (`src/lib/tool-search.ts`) with URL query sync (`?q=`), `Ctrl+K` / `/` keyboard shortcuts, and `useSyncExternalStore`-backed `localStorage` state with in-memory fallback when storage is unavailable.
-- **Per-route SEO and static export compatibility:** All page routes (homepage, category hubs, tool pages, and informational pages) emit unique `<title>`, meta description, trailing-slash canonical URLs, OpenGraph tags, `sitemap.xml`, and `robots.txt` into `out/`.
-- **Automated unit + browser testing:** Node unit tests verify core logic, while Playwright runs real browser checks against the exported `out/` directory (including file uploads, download byte verification, Favorites persistence, and `375px` mobile overflow checks).
+</details>
 
-## Local Development
+## Engineering choices
 
-### Prerequisites
+- **Browser-local processing.** PDF tools use `pdf-lib` and `fflate`; image tools use browser image decoding and Canvas. PDF and ZIP libraries are dynamically imported, and the Monaco editor component is loaded on demand.
+- **File validation and task handling.** File tools check size and page limits, inspect image signatures, and clean up object URLs and canvas buffers. Shared task handling prevents outdated asynchronous results from reappearing after a reset.
+- **JSON text preservation.** JSON ⇄ Markdown keeps the original JSON text inside a fenced code block rather than rebuilding it as a table. Tests cover nested values, large numbers, whitespace, and escaping. Markdown tables and arbitrary Markdown documents are not supported.
+- **Reusable UI and navigation.** Shared components and a central tool registry support cards, category pages, and related-tool links. Search ranks matches across names, descriptions, and disciplines and supports shareable queries and `Ctrl+K` / `/` shortcuts.
+- **Persistent preferences.** Favorites and recent tools use `useSyncExternalStore` with browser storage and an in-memory fallback. Editor drafts use guarded storage access so blocked storage or failed writes do not prevent editing.
+- **Tests of actual outputs.** Browser tests upload sample files, inspect generated PDF pages and image bytes, reload saved preferences, and check calculator validation and responsive layouts.
 
-- Node.js 20.9.0+ (matching Next.js 16 requirements; CI uses Node.js 22)
-- npm
+Shared metadata helpers support route titles, canonical URLs, and social previews. The static build also exports `sitemap.xml` and `robots.txt`.
 
-### Commands
+## Local development
+
+Use Node.js 20.9 or newer and npm. CI uses Node.js 22.
 
 ```bash
-# Install dependencies
-npm install
-
-# Start local development server (http://localhost:3000)
+npm ci
 npm run dev
+```
 
-# Run ESLint and TypeScript type checking
+Open http://localhost:3000.
+
+To build and preview the static export:
+
+```bash
+npm run build
+node scripts/serve-static.mjs
+```
+
+The preview server serves `out/` at http://127.0.0.1:4173 by default.
+
+## Testing and CI
+
+```bash
+# Lint and TypeScript
 npm run lint
 npm run typecheck
 
-# Run Node unit tests
+# Unit and regression tests
 npm run test:file-tools
 npm run test:experience
 node scripts/test-csv.mjs
 
-# Build static export into out/
+# Browser tests against the production export
 npm run build
-
-# Run Playwright browser tests against out/
-# (First time on a clean machine without Chrome: npx playwright install chromium)
-npm run test:e2e
+npm run test:e2e -- --workers=2
 ```
 
-## Build & Deployment (Cloudflare Pages)
+If a supported local Chrome installation is unavailable, install Playwright Chromium first:
 
-DevBox compiles to a fully static site in `out/` (`output: 'export'`, `trailingSlash: true`, `images: { unoptimized: true }`) and requires no Node.js server, database, or environment secrets at runtime.
+```bash
+npx playwright install chromium
+```
 
-- **Build command:** `npm run build` (runs `next build --webpack`)
-- **Build output directory:** `out`
+Node tests cover file helpers, parsers, calculations, search, and storage behavior. Playwright checks user workflows against the exported site, including downloads, draft restoration, input errors, and layouts from mobile to ultrawide screens.
 
-> **Why `--webpack`?** Next.js 16's default Turbopack build runs PostCSS/loader workers over a loopback TCP connection, which can fail with `EACCES` in restricted Windows environments. Using `next build --webpack` produces the same static `out/` output reliably across local Windows machines, GitHub Actions, and Cloudflare Pages.
+[GitHub Actions](.github/workflows/ci.yml) runs `npm ci`, lint, type checking, unit tests, the production build, and browser tests for pull requests targeting `main` and pushes to `main`. Failed runs upload a Playwright report.
 
-## Project Architecture
+## Project structure
 
 ```text
 src/
-├── app/                 # App Router pages, route metadata layouts, sitemap, robots
-├── components/          # Shared UI (ToolCard, ToolActions, RecentTools, CopyButton)
-│   └── file-tools/      # Dropzone, PdfSplitter, ImagesToPdf, ImageProcessor, useFileTask
-├── data/tools.ts        # Central registry of all 32 tools and 7 category hubs
-└── lib/                 # Search, PDF/image helpers, math/bitwise/CSV engines, site metadata
-scripts/                 # Unit tests (test-file-tools, test-experience, test-ui-state, test-csv) & static server
+├── app/                 # Pages, route metadata, and calculator interfaces
+├── components/          # Shared navigation, controls, and file-tool UI
+├── data/tools.ts        # Tool registry and category metadata
+└── lib/                 # Processing helpers, parsers, validation, and search
+scripts/                 # Unit tests and static preview server
 tests/e2e/               # Playwright browser tests
-docs/                    # Architecture documentation (docs/architecture.md) and screenshots
-.github/workflows/ci.yml # GitHub Actions CI pipeline
+docs/                    # Architecture notes and screenshots
+.github/workflows/       # Continuous integration
 ```
 
-For a deeper overview of routing, client-side processing, and CI, see [docs/architecture.md](docs/architecture.md).
+See [docs/architecture.md](docs/architecture.md) for more detail.
 
-## GitHub Actions CI
+## Deployment and privacy
 
-Pull requests and pushes targeting `main` run [`.github/workflows/ci.yml`](.github/workflows/ci.yml), which executes `npm ci`, `npm run lint`, `npm run typecheck`, unit tests, `npm run build`, and Playwright browser tests. You can inspect run logs and failure artifacts (`playwright-report`) under the **Actions** tab on GitHub.
+Cloudflare Pages serves the static `out/` directory:
 
-## Privacy
+- **Build command:** `npm run build` (`next build --webpack`)
+- **Output directory:** `out`
+- **Production server runtime or database:** Not required
 
-All calculators, text utilities, PDF operations, and image conversions run locally in your browser without a DevBox backend or user-account database.
+The build uses Webpack to avoid loopback worker permission issues encountered with Turbopack in the local Windows environment.
 
-- **Browser `localStorage`:** Preferences and saved entries stay in your browser (`devbox-favorite-tools`, up to 6 tool IDs in `devbox-recent-tools`, `devbox-ui-sounds`, `Base Converter` values, `JSON ⇄ Markdown` editor text/mode, and `Subscription Tracker` items) and can be cleared in the UI or browser settings.
-- **External assets:** `JSON ⇄ Markdown` uses `@monaco-editor/react`, which loads Monaco editor scripts and assets from an external CDN (`cdn.jsdelivr.net`) by default when you open that tool.
+Files and calculator inputs are processed in the browser. Favorites, recent tools, sound preferences, editor drafts, Base Converter values, and Subscription Tracker entries use browser `localStorage`. Saved data can be cleared through the relevant controls or browser settings.
 
-## Ongoing Development
-
-DevBox is actively maintained as a static browser toolbox. A separate experimental branch exploring backend/database features exists independently and is not part of the deployed static application on this branch.
+The JSON ⇄ Markdown editor loads Monaco scripts and assets from jsDelivr (`cdn.jsdelivr.net`) by default. Local processing does not mean the application works entirely offline or makes no external network requests.
 
 ## License
 
-No `LICENSE` file is currently included in this repository. All repository rights remain with the project author unless a license file is added.
+The repository does not currently include a `LICENSE` file. Third-party dependencies retain their respective licenses.
