@@ -4,18 +4,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { readLocalValue, writeLocalValue } from '@/lib/browser-storage';
 import CopyButton from '@/components/CopyButton';
+import { convertBaseInteger, emptyBaseValues, restoreBaseValues, type IntegerBase } from '@/lib/base-converter';
 
-const defaultValues = {
-  dec: '',
-  hex: '',
-  bin: '',
-  oct: '',
-};
+const defaultValues = emptyBaseValues;
 
 export default function BaseConverter() {
   const [values, setValues] = useState(defaultValues);
   const [ready, setReady] = useState(false);
   const [storageNotice, setStorageNotice] = useState('');
+  const [validation, setValidation] = useState<{ base: IntegerBase; message: string } | null>(null);
   const shouldSave = useRef(false);
 
   useEffect(() => {
@@ -28,18 +25,7 @@ export default function BaseConverter() {
       } else if (saved.value !== null) {
         try {
           const parsed: unknown = JSON.parse(saved.value);
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid saved values');
-          const record = parsed as Record<string, unknown>;
-          const keys = ['dec', 'hex', 'bin', 'oct'] as const;
-          const patterns = [/^\d+$/, /^[0-9a-f]+$/i, /^[01]+$/, /^[0-7]+$/];
-          const bases = [10, 16, 2, 8];
-          if (!keys.every((key) => typeof record[key] === 'string')) throw new Error('Invalid saved values');
-          const restored = Object.fromEntries(keys.map((key) => [key, record[key]])) as typeof defaultValues;
-          if (!keys.every((key) => restored[key] === '')) {
-            const numbers = keys.map((key, index) => patterns[index].test(restored[key]) ? parseInt(restored[key], bases[index]) : NaN);
-            if (!numbers.every((number) => Number.isFinite(number) && number === numbers[0])) throw new Error('Inconsistent saved values');
-          }
-          setValues(restored);
+          setValues(restoreBaseValues(parsed));
         } catch {
           setStorageNotice('Saved values were invalid. Enter a number to start a new conversion.');
         }
@@ -50,55 +36,20 @@ export default function BaseConverter() {
   }, []);
 
   useEffect(() => {
-    if (!ready || !shouldSave.current) return;
+    if (!ready || !shouldSave.current || validation) return;
     const saved = writeLocalValue('devbox-base-converter', JSON.stringify(values));
     queueMicrotask(() => setStorageNotice(saved ? '' : 'Values could not be saved. Conversion still works; keep a copy before leaving.'));
-  }, [values, ready]);
+  }, [values, ready, validation]);
 
-  const handleInputChange = (base: 'dec' | 'hex' | 'bin' | 'oct', val: string) => {
+  const handleInputChange = (base: IntegerBase, val: string) => {
     shouldSave.current = true;
-    // Remove spaces for easier parsing
-    const cleanVal = val.replace(/\s/g, '');
-    
-    if (cleanVal === '') {
-      setValues({ dec: '', hex: '', bin: '', oct: '' });
-      return;
-    }
-
     try {
-      let decimalValue: number;
-
-      // Parse input based on the field being typed in
-      switch (base) {
-        case 'dec':
-          if (!/^\d+$/.test(cleanVal)) return; // Only numbers
-          decimalValue = parseInt(cleanVal, 10);
-          break;
-        case 'hex':
-          if (!/^[0-9A-Fa-f]+$/.test(cleanVal)) return; // Valid hex chars
-          decimalValue = parseInt(cleanVal, 16);
-          break;
-        case 'bin':
-          if (!/^[01]+$/.test(cleanVal)) return; // Only 0s and 1s
-          decimalValue = parseInt(cleanVal, 2);
-          break;
-        case 'oct':
-          if (!/^[0-7]+$/.test(cleanVal)) return; // Valid octal chars
-          decimalValue = parseInt(cleanVal, 8);
-          break;
-      }
-
-      if (isNaN(decimalValue)) return;
-
-      // Update all fields instantly
-      setValues({
-        dec: decimalValue.toString(10),
-        hex: decimalValue.toString(16).toUpperCase(),
-        bin: decimalValue.toString(2),
-        oct: decimalValue.toString(8)
-      });
-    } catch {
-      // Ignore invalid intermediate typing states
+      setValues(convertBaseInteger(val, base));
+      setValidation(null);
+    } catch (cause) {
+      // Keep the editable input but remove stale conversions and disable copy.
+      setValues({ ...defaultValues, [base]: val });
+      setValidation({ base, message: cause instanceof Error ? cause.message : 'Enter a valid whole number.' });
     }
   };
 
@@ -114,13 +65,15 @@ export default function BaseConverter() {
           <h1 className="text-3xl font-bold tracking-tight">Base Converter</h1>
           <p className="text-gray-400 mt-1">Real-time conversion between Decimal, Hexadecimal, Binary, and Octal formats.</p>
         </header>
+        <p id="base-input-help" className="mb-4 text-sm text-gray-400">Whole numbers only; a leading minus sign is allowed and whitespace is ignored. Maximum magnitude: 4,096 binary digits. Only valid conversions are saved.</p>
         <p role="status" className="mb-4 text-sm text-gray-400">{storageNotice}</p>
+        {validation && <p id="base-conversion-error" role="alert" className="mb-4 text-sm text-red-400">{validation.message}</p>}
 
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-8 space-y-6 shadow-xl">
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => { shouldSave.current = true; setValues({ ...defaultValues }); }}
+              onClick={() => { shouldSave.current = true; setValues({ ...defaultValues }); setValidation(null); }}
               disabled={!ready || Object.values(values).every((value) => value === '')}
               className="min-h-11 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm font-medium text-gray-200 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
             >
@@ -137,12 +90,14 @@ export default function BaseConverter() {
               disabled={!ready}
               type="text"
               id="base-decimal"
+              aria-invalid={validation?.base === 'dec'}
+              aria-describedby={`base-input-help${validation?.base === 'dec' ? ' base-conversion-error' : ''}`}
               value={values.dec}
               onChange={(e) => handleInputChange('dec', e.target.value)}
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. 255"
             />
-            <div className="mt-2"><CopyButton text={values.dec} label="Copy decimal" /></div>
+            <div className="mt-2"><CopyButton text={values.dec} label="Copy decimal" disabled={!!validation} /></div>
           </div>
 
           {/* Hexadecimal Input */}
@@ -154,12 +109,14 @@ export default function BaseConverter() {
               disabled={!ready}
               type="text"
               id="base-hexadecimal"
+              aria-invalid={validation?.base === 'hex'}
+              aria-describedby={`base-input-help${validation?.base === 'hex' ? ' base-conversion-error' : ''}`}
               value={values.hex}
               onChange={(e) => handleInputChange('hex', e.target.value)}
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. FF"
             />
-            <div className="mt-2"><CopyButton text={values.hex} label="Copy hexadecimal" /></div>
+            <div className="mt-2"><CopyButton text={values.hex} label="Copy hexadecimal" disabled={!!validation} /></div>
           </div>
 
           {/* Binary Input */}
@@ -171,12 +128,14 @@ export default function BaseConverter() {
               disabled={!ready}
               type="text"
               id="base-binary"
+              aria-invalid={validation?.base === 'bin'}
+              aria-describedby={`base-input-help${validation?.base === 'bin' ? ' base-conversion-error' : ''}`}
               value={values.bin}
               onChange={(e) => handleInputChange('bin', e.target.value)}
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. 11111111"
             />
-            <div className="mt-2"><CopyButton text={values.bin} label="Copy binary" /></div>
+            <div className="mt-2"><CopyButton text={values.bin} label="Copy binary" disabled={!!validation} /></div>
           </div>
 
           {/* Octal Input */}
@@ -188,12 +147,14 @@ export default function BaseConverter() {
               disabled={!ready}
               type="text"
               id="base-octal"
+              aria-invalid={validation?.base === 'oct'}
+              aria-describedby={`base-input-help${validation?.base === 'oct' ? ' base-conversion-error' : ''}`}
               value={values.oct}
               onChange={(e) => handleInputChange('oct', e.target.value)}
               className="w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-3 text-lg font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
               placeholder="e.g. 377"
             />
-            <div className="mt-2"><CopyButton text={values.oct} label="Copy octal" /></div>
+            <div className="mt-2"><CopyButton text={values.oct} label="Copy octal" disabled={!!validation} /></div>
           </div>
 
         </div>
