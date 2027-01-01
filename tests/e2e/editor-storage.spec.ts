@@ -50,6 +50,21 @@ async function inputText(page: Page) {
   });
 }
 
+async function expectUsableEditorSurfaces(page: Page, minimumHeight: number) {
+  await waitForEditor(page);
+  const editors = page.locator('.monaco-editor');
+  await expect(editors).toHaveCount(2);
+  for (const editor of await editors.all()) {
+    // Measure Monaco's rendered surface and clipping viewport, not its model
+    // or the panel, which can look large while the editor itself is only 5px.
+    for (const surface of [editor, editor.locator('.overflow-guard')]) {
+      await expect.poll(async () => (await surface.boundingBox())?.height ?? 0)
+        .toBeGreaterThanOrEqual(minimumHeight);
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
 async function downloadText(page: Page, extension: 'json' | 'md') {
   const button = page.getByRole('button', { name: `Download .${extension}`, exact: true });
   await expect(button).toBeEnabled();
@@ -264,6 +279,50 @@ test('failed draft removal reports failure and keeps the open draft', async ({ p
   await expect(page.getByRole('status').filter({ hasText: /could not be fully removed/ })).toBeVisible();
   await expect.poll(() => inputText(page)).toBe(source);
   expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).not.toBeNull();
+});
+
+for (const width of [320, 375, 768, 1024, 1440, 2560]) {
+  test(`Monaco editor surfaces have usable heights at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(editorRoute);
+    await expectUsableEditorSurfaces(page, width < 1024 ? 280 : 400);
+    await editInput(page, source);
+    await page.getByRole('button', { name: /Convert/ }).click();
+    await expect(page.locator('.monaco-editor').nth(1).locator('.view-lines')).toContainText('nested');
+    expect(await downloadText(page, 'md')).toContain(source);
+    await expectUsableEditorSurfaces(page, width < 1024 ? 280 : 400);
+  });
+}
+
+test('mobile keyboard editing, conversion and direction switching survive resizing and reload', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(editorRoute);
+  await expectUsableEditorSurfaces(page, 280);
+  const input = await waitForEditor(page);
+  await input.scrollIntoViewIfNeeded();
+  await page.locator('.monaco-editor').first().locator('.view-line').first().click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('12345');
+  const renderedInput = page.locator('.monaco-editor').first().locator('.view-lines');
+  await expect(renderedInput).toContainText('12345');
+  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.input, draftKey)).toBe('12345');
+  await page.getByRole('button', { name: /Convert/ }).click();
+  const output = page.locator('.monaco-editor').nth(1);
+  await output.scrollIntoViewIfNeeded();
+  await expect(output.locator('.view-lines')).toContainText('12345');
+  const markdown = '### JSON Payload\n\n```json\n12345\n```';
+  expect(await downloadText(page, 'md')).toBe(markdown);
+  await page.getByRole('button', { name: 'Swap Direction' }).click();
+  await expect(renderedInput).toContainText('12345');
+  await page.reload();
+  await expect.poll(() => inputText(page)).toBe(markdown);
+  await page.getByRole('button', { name: /Convert/ }).click();
+  expect(await downloadText(page, 'json')).toBe('12345');
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectUsableEditorSurfaces(page, width < 1024 ? 280 : 400);
+    await expect(page.locator('.monaco-editor').nth(1).locator('.view-lines')).toContainText('12345');
+  }
 });
 
 for (const width of [375, 1440, 2560]) {

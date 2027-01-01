@@ -149,7 +149,7 @@ export default function JsonToMarkdown() {
                 Convert &rarr;
               </button>
             </div>
-            <div className="flex-grow pt-2">
+            <div className="h-80 shrink-0 pt-2 lg:h-auto lg:shrink lg:grow">
               <Editor
                 height="100%"
                 language={inputLang}
@@ -173,7 +173,7 @@ export default function JsonToMarkdown() {
                 ⚠️ {error}
               </div>
             ) : (
-              <div className="flex-grow pt-2">
+              <div className="h-80 shrink-0 pt-2 lg:h-auto lg:shrink lg:grow">
                 <Editor
                   height="100%"
                   language={outputLang}
