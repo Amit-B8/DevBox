@@ -157,3 +157,4 @@ for (const args of [['1e308', '70'], ['1e-300', '1e-300'], ['1e-300', '70']]) {
 console.log('Medical checks passed: required/finite/positive inputs, decimal syntax, supported outputs, overflow, underflow, and known answers.');
 
 await import('./test-editor-storage.mjs');
+await import('./test-base-converter.mjs');
